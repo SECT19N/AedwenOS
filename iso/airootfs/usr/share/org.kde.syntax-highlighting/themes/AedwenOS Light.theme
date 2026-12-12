@@ -11,7 +11,7 @@
         "CurrentLineNumber": "#19171f",
         "IconBorder": "#faf9fe",
         "IndentationLine": "#cbc9d3",
-        "LineNumbers": "#75727f",
+        "LineNumbers": "#716e7b",
         "MarkBookmark": "#723cc5",
         "MarkBreakpointActive": "#b32228",
         "MarkBreakpointDisabled": "#75727f",
@@ -123,13 +123,13 @@
             "selected-text-color": "#006012"
         },
         "Comment": {
-            "text-color": "#75727f",
-            "selected-text-color": "#75727f",
+            "text-color": "#716e7b",
+            "selected-text-color": "#716e7b",
             "italic": true
         },
         "CommentVar": {
-            "text-color": "#75727f",
-            "selected-text-color": "#75727f",
+            "text-color": "#716e7b",
+            "selected-text-color": "#716e7b",
             "italic": true
         },
         "Documentation": {

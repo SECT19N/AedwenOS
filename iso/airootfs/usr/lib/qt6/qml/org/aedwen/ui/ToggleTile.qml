@@ -1,4 +1,4 @@
-// Quick-settings tile (Desktop design: QUICK SETTINGS). A 68 px row: filled
+// Quick-settings tile (Desktop design: QUICK SETTINGS). A 64 px row: filled
 // symbol, then name and detail line, then a chevron when the tile has a
 // details page. On = primary; off = surface-container-highest. Expressive
 // tiles morph to a full pill when on (20 px corners when off); baseline
@@ -34,7 +34,7 @@ Rectangle {
     readonly property color fg: on ? Theme.primaryFg : Theme.fg
 
     implicitWidth: 160
-    implicitHeight: 68
+    implicitHeight: 64
     radius: on && Theme.expressive ? height / 2 : 20
     color: on ? Theme.primary : Theme.scHighest
     opacity: usable ? 1 : 0.38

@@ -12,7 +12,7 @@ import math
 # Bump when any generator's output changes. The per-user rebuild helpers
 # (aedwen-apps, -icons, -cursors) put it in their stamp, so after an update they
 # redraw the files they keep in ~/.local/share and ~/.config.
-GENERATOR_VERSION = 5
+GENERATOR_VERSION = 6
 
 SEEDS = {"blue": 250, "violet": 295, "teal": 185, "green": 145, "amber": 70, "rose": 10}
 SEED_HEX = {
@@ -183,6 +183,25 @@ def palette_contrast(H, dark, expressive, contrast="standard"):
     mixed["on-pc"] = _mix(p["on-pc"], extreme, 0.5)
     mixed["on-sec-c"] = _mix(p["on-sec-c"], extreme, 0.5)
     return mixed
+
+
+def mix_hex(a, b, t):
+    """a + (b - a) * t per channel, the same as Theme.qml's mix()."""
+    return _mix(a, b, t)
+
+
+# Minimum contrast for text the shell derives (WCAG AA).
+READABLE_MIN = 4.5
+
+
+def readable_on(text, bg, fg, surface):
+    """Theme.qml's readable(): `text` if it reads on `bg`, otherwise whichever
+    of the scheme's two extremes (foreground, surface) reads better. Derived
+    "on-container" colours need this because the high-contrast roles flip a
+    container's polarity, which leaves a mixed colour on a same-tone fill."""
+    if contrast_ratio(text, bg) >= READABLE_MIN:
+        return text
+    return fg if contrast_ratio(fg, bg) >= contrast_ratio(surface, bg) else surface
 
 
 def hex_to_rgb_csv(hex_color):

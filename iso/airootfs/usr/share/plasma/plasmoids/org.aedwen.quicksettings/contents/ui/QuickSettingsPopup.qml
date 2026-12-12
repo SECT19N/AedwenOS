@@ -76,7 +76,7 @@ Item {
                     source: Qt.resolvedUrl("tiles/" + modelData + ".qml")
                     visible: status === Loader.Ready
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 68
+                    Layout.preferredHeight: 64
                     Layout.preferredWidth: 1
                     onLoaded: if (item.hasOwnProperty("openPage")) item.openPage = popup.openPage
                     onStatusChanged: if (status === Loader.Error)
@@ -136,8 +136,8 @@ Item {
                 }
                 IconButton {
                     icon: "settings"
-                    size: 40
-                    iconSize: 21
+                    size: Theme.controlShell
+                    iconSize: 20
                     tooltip: i18n("Settings")
                     onClicked: Shell.openSettings("")
                 }

@@ -95,8 +95,8 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         id: area
-        // One square cell per entry, as thick as the panel lets it be (52 px
-        // in the default 66 px dock), so resizing the dock resizes the
+        // One square cell per entry, as thick as the panel lets it be (40 px
+        // in the default 54 px dock), so resizing the dock resizes the
         // icons. Only the length is constrained; the thickness is the
         // panel's.
         readonly property int cell: Math.max(24, Math.round(dock.vertical ? width : height))

@@ -1,5 +1,5 @@
 // A Quick Settings details page (Desktop design: QUICK SETTINGS, detail
-// view): a 40 px round back button, the tile's symbol in primary, a title
+// view): a round back button (Theme.controlShell), the tile's symbol in primary, a title
 // and an optional switch; a primary section label; the rows (DetailRow,
 // grouped: 2 px apart, inner corners 4 px in Expressive); an empty-state
 // line; and a pill text link at the bottom ("Network settings" ...).
@@ -30,9 +30,9 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         Rectangle {
-            implicitWidth: 40
-            implicitHeight: 40
-            radius: 20
+            implicitWidth: Theme.controlShell
+            implicitHeight: Theme.controlShell
+            radius: Theme.controlShell / 2
             color: backMouse.containsMouse ? Theme.secC : Theme.scHighest
             Behavior on color { ColorAnimation { duration: Theme.durShort } }
             Sym { anchors.centerIn: parent; name: "arrow_back"; size: 22 }
@@ -99,8 +99,8 @@ ColumnLayout {
         visible: page.more !== ""
         Layout.alignment: Qt.AlignLeft
         implicitWidth: moreRow.implicitWidth + 32
-        implicitHeight: 40
-        radius: 20
+        implicitHeight: Theme.controlShell
+        radius: Theme.controlShell / 2
         color: "transparent"
         StateLayer { area: moreMouse; tint: Theme.primary }
         Row {

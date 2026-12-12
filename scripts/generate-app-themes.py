@@ -25,7 +25,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from palette_lib import SEED_HEX, o, palette, palette_contrast, srgb_hex_to_oklch  # noqa: E402
+from palette_lib import SEED_HEX, mix_hex, o, palette, palette_contrast, srgb_hex_to_oklch  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "iso", "airootfs", "usr", "share")
 KONSOLE_DIR = os.path.normpath(os.path.join(ROOT, "konsole"))
@@ -62,7 +62,9 @@ def konsole_scheme(hue, high=False):
     bg_int = "#000000" if high else o(0.17, 0.014, hue)
     colors = {}
     # slots: 0 black, 1..6 colours, 7 white; normal and Intense (bright)
-    colors[0] = (o(0.28, 0.015, hue), o(0.45, 0.02, hue))
+    # bright black is the dim text of the shell (fish autosuggestions, ls
+    # comments): it must stay readable on the background, so it is light
+    colors[0] = (o(0.28, 0.015, hue), o(0.8 if high else 0.62, 0.015, hue))
     for i, h in enumerate(ANSI_HUES, 1):
         colors[i] = (o(0.80, 0.13, h), o(0.88, 0.12, h)) if high else (o(0.72, 0.13, h), o(0.82, 0.12, h))
     colors[7] = ("#ffffff", "#ffffff") if high else ("#c8ccd8", FG_BRIGHT)
@@ -86,6 +88,8 @@ def konsole_scheme(hue, high=False):
                "WallpaperFlipType=NoFlip\nWallpaperOpacity=1\n")
     problems = [f"Color{i}" for i in range(8)
                 if contrast(colors[i][0], bg) < (7 if high else 3) and i != 0]
+    problems += [f"Color{i}Intense" for i in range(8)
+                 if contrast(colors[i][1], bg) < (7 if high else 4.5)]
     return "\n".join(out), bg, problems
 
 
@@ -114,6 +118,17 @@ TrimTrailingSpacesInSelectedText=true
 """
 
 
+def ensure(c, toward, bg, need):
+    """c, nudged toward `toward` (the text colour) until it reaches `need`:1 on
+    bg. Used for the muted colours (comments, line numbers) that sit between
+    the text and the background."""
+    for step in range(26):
+        mixed = mix_hex(c, toward, step * 0.04)
+        if contrast(mixed, bg) >= need:
+            return mixed
+    return toward
+
+
 def kate_theme(name, hue, dark, expressive, contrast="standard"):
     p = palette_contrast(hue, dark, expressive, contrast)
     hi = contrast == "high"
@@ -123,6 +138,8 @@ def kate_theme(name, hue, dark, expressive, contrast="standard"):
     mark_l = (0.85 if hi else 0.75) if dark else (0.4 if hi else 0.5)
     sat = lambda h: o(syn_l, 0.12 if dark else 0.14, h)
     fg = p["on-s"]
+    need = 7 if hi else 4.5
+    muted = ensure(p["outline"], fg, p["surface"], need)
     plain = lambda c, **kw: {"text-color": c, "selected-text-color": c, **kw}
 
     ts = {
@@ -147,8 +164,8 @@ def kate_theme(name, hue, dark, expressive, contrast="standard"):
         "DecVal": plain(sat(hue + 210)),
         "BaseN": plain(sat(hue + 210)),
         "Float": plain(sat(hue + 210)),
-        "Comment": plain(p["outline"], italic=True),
-        "CommentVar": plain(p["outline"], italic=True),
+        "Comment": plain(muted, italic=True),
+        "CommentVar": plain(muted, italic=True),
         "Documentation": plain(p["on-sv"], italic=True),
         "Annotation": plain(sat(hue + 270)),
         "Information": plain(sat(hue + 100)),
@@ -167,7 +184,7 @@ def kate_theme(name, hue, dark, expressive, contrast="standard"):
         "CurrentLineNumber": p["on-s"],
         "IconBorder": p["surface"],
         "IndentationLine": p["outline-v"],
-        "LineNumbers": p["outline"],
+        "LineNumbers": muted,
         "MarkBookmark": p["primary"],
         "MarkBreakpointActive": p["err"],
         "MarkBreakpointDisabled": p["outline"],
@@ -210,7 +227,7 @@ def build(hue, expressive, konsole_dir, kate_dir, contrast="standard"):
         write(os.path.join(kate_dir, nm + ".theme"), json.dumps(theme, indent=4) + "\n")
         bg_ = p["surface"]
         bad += [f"{nm} {s}" for s, v in ts.items()
-                if s not in ("Comment", "CommentVar", "RegionMarker", "Documentation")
+                if s != "RegionMarker"
                 and contrast_ratio(v["text-color"], bg_) < (7 if high else 4.5)]
     return bad
 

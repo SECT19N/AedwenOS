@@ -52,6 +52,23 @@ QtObject {
     }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function luma(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+    // WCAG relative luminance and contrast ratio of two colours
+    function lin(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+    function relLuma(c) { return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b) }
+    function ratio(a, b) {
+        const x = relLuma(a), y = relLuma(b)
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    }
+    // `text` if it reads on `bg` (4.5:1), else whichever of the scheme's two
+    // extremes (fg, surface) reads better. The "on-container" colours below
+    // are mixed rather than taken from the palette, and the high-contrast
+    // roles flip a container's polarity, which would leave a mixed colour on
+    // a same-tone fill. scripts/check-contrast.py mirrors this.
+    function readable(text, bg) {
+        if (ratio(text, bg) >= 4.5)
+            return text
+        return ratio(fg, bg) >= ratio(surface, bg) ? fg : surface
+    }
     function sameHue(a, b) {
         const d = Math.abs(a.hsvHue - b.hsvHue)
         return a.hsvSaturation > 0.15 && Math.min(d, 1 - d) < 0.08
@@ -75,11 +92,11 @@ QtObject {
     readonly property color err: _view.Kirigami.Theme.negativeTextColor
 
     readonly property bool dark: luma(surface) < 0.5
-    readonly property color pcFg: mix(primary, fg, 0.65)
-    readonly property color secCFg: mix(fg, primary, 0.12)
-    readonly property color terCFg: mix(fg, terC, 0.15)
+    readonly property color pcFg: readable(mix(primary, fg, 0.65), pc)
+    readonly property color secCFg: readable(mix(fg, primary, 0.12), secC)
+    readonly property color terCFg: readable(mix(fg, terC, 0.15), terC)
     readonly property color errC: mix(surface, err, dark ? 0.35 : 0.25)
-    readonly property color errCFg: mix(fg, err, 0.25)
+    readonly property color errCFg: readable(mix(fg, err, 0.25), errC)
     // High contrast (Appearance > Contrast = High): full-strength outlines,
     // 2px borders, solid hover/press fills, no translucency, heavier text.
     readonly property bool highContrast: _config && _config.contrast === "high"
@@ -142,7 +159,7 @@ QtObject {
     readonly property color scrim: dark ? Qt.rgba(0, 0, 0, 0.36) : Qt.rgba(20 / 255, 20 / 255, 30 / 255, 0.28)
 
     // --- spacing / sizes -----------------------------------------------------
-    readonly property int controlShell: 40    // controls in the shell
+    readonly property int controlShell: 36    // controls in the shell
     readonly property int controlApp: 36      // controls inside apps
     readonly property int gap: 8
 

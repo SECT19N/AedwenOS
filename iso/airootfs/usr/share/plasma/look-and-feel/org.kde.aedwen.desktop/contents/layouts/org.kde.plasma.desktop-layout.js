@@ -18,7 +18,7 @@ for (var j = 0; j < desktopsArray.length; j++) {
 // ---- top bar --------------------------------------------------------------
 var topBar = new Panel;
 topBar.location = "top";
-topBar.height = 36;
+topBar.height = 32;
 topBar.floating = true;
 topBar.opacity = "translucent";
 
@@ -58,7 +58,7 @@ topBar.addWidget("org.aedwen.notifications");
 // ---- dock -----------------------------------------------------------------
 var dock = new Panel;
 dock.location = "bottom";
-dock.height = 66;
+dock.height = 54;
 dock.floating = true;
 dock.alignment = "center";
 dock.lengthMode = "fit";
