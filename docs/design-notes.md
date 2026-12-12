@@ -121,6 +121,7 @@ AedwenOS/
 │   ├── palette_lib.py            The shared palette (seeds, contrast levels, GENERATOR_VERSION)
 │   ├── check-theme.py            Re-runs the generators and WCAG check (also run in CI)
 │   ├── check-contrast.py         WCAG contrast of every palette pair
+│   ├── hct.py, check-hct.py      HCT colour space (Material 3 tones) in pure Python, and its check
 │   └── check-shell.sh            Loads every shell widget against the installed Plasma
 ├── iso/
 │   ├── profiledef.sh             ISO metadata, boot modes, file permissions

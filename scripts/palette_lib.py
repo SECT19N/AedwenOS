@@ -204,6 +204,51 @@ def readable_on(text, bg, fg, surface):
     return fg if contrast_ratio(fg, bg) >= contrast_ratio(surface, bg) else surface
 
 
+# --- Material 3 tonal palette (HCT) -------------------------------------------
+# palette() above is the AedwenOS design's own palette: OKLCH values chosen by
+# hand (deeper darks than Material). m3_palette() is Material 3's own: every
+# role is a fixed tone (CIE L*) of a tonal palette built from a seed colour,
+# which is what lets any seed (a wallpaper, album art) give a palette whose
+# contrast is known in advance: contrast depends on tone alone, never on hue.
+# Tone targets are the Material 3 spec's; chroma is the Tonal Spot scheme's.
+_M3_TONES = {
+    # role: (dark tone, light tone, palette)   palettes: a1 primary, a2 secondary,
+    # a3 tertiary, n1 neutral, n2 neutral variant, e error
+    "surface": (6, 98, "n1"), "dim": (6, 87, "n1"), "bright": (24, 98, "n1"),
+    "sc-lowest": (4, 100, "n1"), "sc-low": (10, 96, "n1"), "sc": (12, 94, "n1"),
+    "sc-high": (17, 92, "n1"), "sc-highest": (22, 90, "n1"),
+    "on-s": (90, 10, "n1"), "on-sv": (80, 30, "n2"),
+    "outline": (60, 50, "n2"), "outline-v": (30, 80, "n2"),
+    "primary": (80, 40, "a1"), "on-primary": (20, 100, "a1"),
+    "pc": (30, 90, "a1"), "on-pc": (90, 10, "a1"),
+    "secondary": (80, 40, "a2"), "on-secondary": (20, 100, "a2"),
+    "sec-c": (30, 90, "a2"), "on-sec-c": (90, 10, "a2"),
+    "tertiary": (80, 40, "a3"), "on-tertiary": (20, 100, "a3"),
+    "ter-c": (30, 90, "a3"), "on-ter-c": (90, 10, "a3"),
+    "err": (80, 40, "e"), "on-err": (20, 100, "e"),
+    "err-c": (30, 90, "e"), "on-err-c": (90, 10, "e"),
+    "inverse-s": (90, 20, "n1"), "inverse-on-s": (20, 95, "n1"),
+    "inverse-primary": (40, 80, "a1"),
+}
+
+
+def m3_palette(seed_hex, dark):
+    """Material 3 Tonal Spot roles for a seed colour, as "#rrggbb", under the
+    AedwenOS role names plus the ones palette() does not have (secondary,
+    tertiary, on-err, sc-lowest, dim, bright, inverse-*, tint)."""
+    from hct import from_hex, to_hex
+
+    hue = from_hex(seed_hex)[0]
+    pal = {"a1": (hue, 36), "a2": (hue, 16), "a3": (hue + 60, 24),
+           "n1": (hue, 6), "n2": (hue, 8), "e": (25, 84)}
+    out = {}
+    for role, (td, tl, which) in _M3_TONES.items():
+        h, c = pal[which]
+        out[role] = to_hex(h, c, td if dark else tl)
+    out["tint"] = out["primary"]
+    return out
+
+
 def hex_to_rgb_csv(hex_color):
     hex_color = hex_color.lstrip("#")
     return ",".join(str(int(hex_color[i : i + 2], 16)) for i in (0, 2, 4))

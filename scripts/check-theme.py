@@ -3,7 +3,7 @@
 
 Copies the working tree to a temp dir, re-runs the generators there, and
 compares the results with your files (so it also works on uncommitted
-changes). Also runs scripts/check-contrast.py. Exits 1 if any generated file
+changes). Also runs scripts/check-contrast.py and check-hct.py. Exits 1 if any generated file
 is out of date (re-run the generator and commit) or any palette pair is below
 the WCAG limits.
 
@@ -105,11 +105,12 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    r = subprocess.run(PY + [os.path.join(ROOT, "scripts", "check-contrast.py")], capture_output=True, text=True)
-    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "check-contrast: no output")
-    if r.returncode:
-        print(r.stdout)
-        fails += 1
+    for name in ("check-contrast.py", "check-hct.py"):
+        r = subprocess.run(PY + [os.path.join(ROOT, "scripts", name)], capture_output=True, text=True)
+        print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else f"{name}: no output")
+        if r.returncode:
+            print(r.stdout)
+            fails += 1
     for s in skipped:
         print("skipped", s)
     print("theme check:", "FAILED" if fails else "ok")

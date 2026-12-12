@@ -19,6 +19,7 @@ __pycache__/
 /iso/airootfs/usr/lib/aedwen/icon_glyphs.json
 /iso/airootfs/usr/lib/aedwen/icon_symbolic_glyphs.json
 /iso/airootfs/usr/lib/aedwen/palette_lib.py
+/iso/airootfs/usr/lib/aedwen/hct.py
 /iso/airootfs/usr/lib/aedwen/generate-colorscheme.py
 /iso/airootfs/usr/lib/aedwen/generate-plymouth-assets.py
 /iso/airootfs/usr/lib/aedwen/generate-limine-wallpaper.py
