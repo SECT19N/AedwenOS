@@ -107,6 +107,8 @@ void Controller::setSeed(const QString &seed)
     KConfigGroup a = globals->group(QStringLiteral("AedwenOS"));
     a.writeEntry("Seed", seed, KConfig::Notify);
     a.writeEntry("Hue", hue, KConfig::Notify);
+    // an accent set before would override the new scheme's own colours
+    globals->group(QStringLiteral("General")).deleteEntry("AccentColor", KConfig::Notify);
     const QString variant = a.readEntry("Variant", QStringLiteral("expressive"));
     const bool dark = !globals->group(QStringLiteral("General")).readEntry("ColorScheme").contains(QLatin1String("Light"));
     globals->sync();

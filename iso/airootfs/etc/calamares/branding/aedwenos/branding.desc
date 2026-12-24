@@ -20,9 +20,9 @@ strings:
     versionedName:       AedwenOS
     shortVersionedName:  AedwenOS
     bootloaderEntryName: AedwenOS
-    productUrl:          "https://example.invalid/"
-    supportUrl:          "https://example.invalid/"
-    releaseNotesUrl:     "https://example.invalid/"
+    productUrl:          "https://github.com/SECT19N/AedwenOS"
+    supportUrl:          "https://github.com/SECT19N/AedwenOS/issues"
+    releaseNotesUrl:     "https://github.com/SECT19N/AedwenOS/releases"
 
 images:
     productLogo:         "logo.png"

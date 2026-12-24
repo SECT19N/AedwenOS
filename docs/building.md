@@ -13,8 +13,8 @@ A Linux distribution at this stage consists of two independent pieces:
    Plasma environment used to test the system and to run the installer.
 
 2. **The installer.** Once booted, either Calamares or the `aedwen-install`
-   script partitions a disk, installs the base system and the `linux-zen`
-   kernel with `pacstrap`, and configures the Limine bootloader. This is the
+   script partitions a disk, copies the live system to it, removes what only
+   the live medium needs, and configures the Limine bootloader. This is the
    step that produces a permanent AedwenOS installation.
 
 Because the build relies on `mkarchiso` and `pacman`, **the ISO must be built on
@@ -45,7 +45,9 @@ Some packages are no longer published anywhere prebuilt (`calamares` and
 `packages/`). These are built by `scripts/build-localrepo.sh` into
 `iso/localrepo/`, which `mkarchiso` reads as the `[aedwen-local]` repo. **Run this script at least
 once before `build.sh`** (see [Building the ISO](#build-steps)); rerun it
-with `--force` to pick up newer AUR versions. `build.sh` checks for the staged
+with `--force` to pick up newer AUR versions, or when the ISO build stops with
+"needs libraries this ISO doesn't have" (Arch updated a library that a staged
+package was built against). `build.sh` checks for the staged
 packages and the chaotic-aur host setup before starting and stops with a
 clear message if anything is missing.
 

@@ -56,6 +56,10 @@ def build_kdeglobals(seed, dark, expressive):
     cp.optionxform = str  # preserve KDE's CamelCase keys
     cp.read_string(base_text)
 
+    # Plasma takes an AccentColor here for the user's own choice: it would keep
+    # it when another scheme is applied, and mix it into that scheme's colours.
+    cp.remove_option("General", "AccentColor")
+
     # Extra keys layered on top of the generated colour/WM/effects sections.
     cp.set("General", "font", "IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
     cp.set("General", "menuFont", "IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")

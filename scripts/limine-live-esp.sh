@@ -51,13 +51,13 @@ cfg=$tmp/limine.conf
     cat <<EOF
 
 /AedwenOS · live
-    comment: Try AedwenOS without changing this computer, or install it
+    comment: Try AedwenOS without changing this computer
     protocol: linux
     kernel_path: boot():$kernel
 ${modules}    cmdline: $options
 
 /AedwenOS · safe graphics
-    comment: Basic graphics and boot messages, for when the desktop won't start
+    comment: Basic graphics, if the desktop won't start
     protocol: linux
     kernel_path: boot():$kernel
 ${modules}    cmdline: ${options/ quiet splash/} nomodeset

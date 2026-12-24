@@ -16,18 +16,24 @@ unattended use. Run from a terminal in the live environment:
 sudo aedwen-install /dev/sdX
 ```
 
-It creates a GPT layout with a 1 GiB FAT32 EFI system partition and a Btrfs root
-with subvolumes (`@`, `@home`, `@log`, `@pkg`, `@snapshots`), installs the base
-system and `linux-zen`, and configures Limine. It prompts before erasing the
-target disk.
+It creates a GPT layout with a 2 GiB FAT32 EFI system partition and a Btrfs root
+with subvolumes (`@`, `@home`, `@log`, `@pkg`, `@snapshots`), copies the live
+system to it, and configures Limine. It needs no network (except for the nvidia
+driver) and prompts before erasing the target disk. Settings come from the
+environment; the defaults are:
+
+```sh
+sudo USERNAME=aedwen TARGET_HOSTNAME=aedwenos TIMEZONE=UTC \
+     LOCALE=en_US.UTF-8 KEYMAP=us aedwen-install /dev/sdX
+```
 
 ### How the two installers stay consistent
 
-`iso/packages.x86_64` is the single source of truth for the installed package
-set. Calamares clones the live filesystem to disk and then removes the packages
-marked `LIVE ONLY` in that file (via `iso/airootfs/etc/calamares/modules/packages.conf`).
-`aedwen-install` installs the same non-`LIVE ONLY` set directly with `pacstrap`.
-Changing the package list in one place therefore updates both installers.
+Both copy the live filesystem to disk and then run the same script,
+`iso/airootfs/usr/local/bin/aedwen-postinstall`: it removes the packages below
+the `LIVE ONLY` line of `iso/packages.x86_64` and the live-session files, and
+sets up dracut, Limine, snapshots, the firewall and services. A step that every
+installed system needs belongs there, not in one of the installers.
 
 Calamares also has an **Extras** page: optional software, one switch per item,
 none selected by default. Developer tools come per language (Python,

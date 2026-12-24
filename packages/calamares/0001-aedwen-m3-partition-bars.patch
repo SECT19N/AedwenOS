@@ -214,7 +214,7 @@ diff --git a/src/modules/partition/gui/PartitionLabelsView.cpp b/src/modules/par
 index b9e315e..275d7ac 100644
 --- a/src/modules/partition/gui/PartitionLabelsView.cpp
 +++ b/src/modules/partition/gui/PartitionLabelsView.cpp
-@@ -104,26 +104,25 @@ PartitionLabelsView::labelsRect() const
+@@ -104,26 +104,25 @@
  static void
  drawPartitionSquare( QPainter* painter, const QRect& rect, const QBrush& brush )
  {
@@ -253,3 +253,34 @@ index b9e315e..275d7ac 100644
      painter->restore();
  }
  
+@@ -373,7 +372,11 @@
+                                 const QPoint& pos,
+                                 bool selected )
+ {
+-    painter->setPen( Qt::black );
++    // AedwenOS: palette colours, not black and gray on a dark window
++    const QColor nameColor = QPalette().color( QPalette::Text );
++    QColor detailColor = nameColor;
++    detailColor.setAlphaF( 0.72f );
++    painter->setPen( nameColor );
+     int vertOffset = 0;
+     int width = 0;
+     for ( const QString& textLine : text )
+@@ -382,7 +385,7 @@
+         painter->drawText(
+             pos.x() + LABEL_PARTITION_SQUARE_MARGIN, pos.y() + vertOffset + textSize.height() / 2, textLine );
+         vertOffset += textSize.height();
+-        painter->setPen( Qt::gray );
++        painter->setPen( detailColor );
+         width = qMax( width, textSize.width() );
+     }
+ 
+@@ -395,7 +398,7 @@
+         drawSelectionSquare( painter, partitionSquareRect.adjusted( 2, 2, -2, -2 ), color );
+     }
+ 
+-    painter->setPen( Qt::black );
++    painter->setPen( nameColor );
+ }
+ 
+ QModelIndex

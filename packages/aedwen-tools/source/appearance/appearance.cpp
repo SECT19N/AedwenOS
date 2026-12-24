@@ -338,6 +338,8 @@ void AppearanceKcm::apply()
     a.writeEntry("Hue", m_seed == QLatin1String("custom") ? m_hue : seedHue(), KConfig::Notify);
     a.writeEntry("Theme", m_theme, KConfig::Notify);
     a.writeEntry("Contrast", m_contrast, KConfig::Notify);
+    // an accent set before would override the new scheme's own colours
+    m_globals->group(QStringLiteral("General")).deleteEntry("AccentColor", KConfig::Notify);
     m_globals->sync();
 
     QProcess::startDetached(QStringLiteral("plasma-apply-colorscheme"), {isDark() ? dark : light});

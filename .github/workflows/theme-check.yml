@@ -18,14 +18,15 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install tools
-        # Pillow draws the wallpapers and boot assets, xcursorgen builds the
-        # cursors; without them check-theme.py skips those generators.
-        run: pacman -Syu --noconfirm --needed git python python-pillow python-cairo python-fonttools librsvg xorg-xcursorgen rsync
+        # cairo draws the wallpapers and boot assets (IBM Plex: the boot menu's
+        # wordmark), ffmpeg encodes the sounds, xcursorgen builds the cursors;
+        # --strict fails the check if any of them is missing.
+        run: pacman -Syu --noconfirm --needed git python python-pillow python-cairo python-fonttools librsvg xorg-xcursorgen rsync ffmpeg fontconfig ttf-ibm-plex
 
       - uses: actions/checkout@v4
 
       - name: Theme files match their generators, palettes meet WCAG
-        run: python3 -I scripts/check-theme.py -v
+        run: python3 -I scripts/check-theme.py -v --strict
 
   shell:
     # Loads every shell widget against the newest Plasma in Arch. It is a
@@ -36,7 +37,7 @@ jobs:
     continue-on-error: true
     steps:
       - name: Install Plasma
-        run: pacman -Syu --noconfirm --needed git plasma-workspace plasma-desktop plasma-sdk qt6-declarative
+        run: pacman -Syu --noconfirm --needed git plasma-workspace plasma-desktop plasma-sdk qt6-declarative plasma-nm bluedevil
 
       - uses: actions/checkout@v4
 

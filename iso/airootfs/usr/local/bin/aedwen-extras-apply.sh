@@ -14,6 +14,10 @@ CATALOGUE=${AEDWEN_EXTRAS_CATALOGUE:-/usr/share/aedwen/extras}
 PENDING=${AEDWEN_EXTRAS_PENDING:-/var/lib/aedwen/pending-extras}
 chosen=",${1},"
 
+# No snapshots of a half-finished install (snap-pac would make a pair for every
+# package removed below, and they would keep those packages' disk space in use).
+export SNAP_PAC_SKIP=y
+
 [[ -r $CATALOGUE ]] || { echo "extras: no catalogue at $CATALOGUE, nothing to do" >&2; exit 0; }
 
 online_pkgs=()

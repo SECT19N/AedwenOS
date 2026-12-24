@@ -1,0 +1,14 @@
+# Installed to /etc/pacman.d/hooks by aedwen-postinstall.
+# The launcher's application grid reads the AppStream cache; keep it fresh.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/share/metainfo/*
+Target = usr/share/appdata/*
+
+[Action]
+Description = Refreshing AppStream metadata cache...
+When = PostTransaction
+Exec = /usr/bin/appstreamcli refresh-cache --force

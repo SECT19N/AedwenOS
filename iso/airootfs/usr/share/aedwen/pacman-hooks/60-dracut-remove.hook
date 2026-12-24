@@ -1,0 +1,11 @@
+# Installed to /etc/pacman.d/hooks by aedwen-postinstall.
+[Trigger]
+Type = Path
+Operation = Remove
+Target = usr/lib/modules/*/pkgbase
+
+[Action]
+Description = Removing dracut initramfs...
+When = PreTransaction
+Exec = /usr/local/bin/aedwen-dracut.sh remove
+NeedsTargets

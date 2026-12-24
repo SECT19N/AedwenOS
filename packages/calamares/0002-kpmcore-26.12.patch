@@ -1,0 +1,77 @@
+From d6d0b2b0f0b8b900b31d960c7afb9d20e6848aab Mon Sep 17 00:00:00 2001
+From: Bhushan Shah <bshah@kde.org>
+Date: Tue, 1 Sep 2026 16:54:52 +0530
+Subject: [PATCH] modules/partition: use typeForUntranslatedName
+
+This is adaption of calamares code after changes in kpmcore, Please see
+following commit.
+
+https://commits.kde.org/system/kpmcore/e6bbd51f897f1b
+---
+ src/modules/partition/core/PartUtils.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/modules/partition/core/PartUtils.cpp b/src/modules/partition/core/PartUtils.cpp
+index 3652c5c..db15969 100644
+--- a/src/modules/partition/core/PartUtils.cpp
++++ b/src/modules/partition/core/PartUtils.cpp
+@@ -589,7 +589,11 @@ canonicalFilesystemName( const QString& fsName, FileSystem::Type* fsType )
+ 
+     QStringList fsLanguage { QLatin1String( "C" ) };  // Required language list to turn off localization
+ 
++#if WITH_KPMcore > 0x261100
++    if ( ( type = FileSystem::typeForUntranslatedName( fsName ) ) != FileSystem::Unknown )
++#else
+     if ( ( type = FileSystem::typeForName( fsName, fsLanguage ) ) != FileSystem::Unknown )
++#endif
+     {
+         return fsName;
+     }
+-- 
+2.98.0
+
+From 201bcb812e502f7e1d250ef2c7b6cd7d548e58a0 Mon Sep 17 00:00:00 2001
+From: dalto <dalto@fastmail.com>
+Date: Sat, 12 Dec 2026 13:14:47 -0600
+Subject: [PATCH] [partition] Add support for kpmcore 26.12
+
+---
+ src/libcalamares/partition/FileSystem.cpp | 4 ++++
+ src/libcalamares/partition/KPMTests.cpp   | 4 ++++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/src/libcalamares/partition/FileSystem.cpp b/src/libcalamares/partition/FileSystem.cpp
+index 3984dff..09c0bcc 100644
+--- a/src/libcalamares/partition/FileSystem.cpp
++++ b/src/libcalamares/partition/FileSystem.cpp
+@@ -78,7 +78,11 @@ untranslatedFS( FileSystem::Type t )
+     case FileSystem::Type::ReiserFS:
+         return QStringLiteral( "reiserfs" );
+     default:
++#if WITH_KPMcore > 0x261100
++        return FileSystem::untranslatedNameForType( t );
++#else
+         return FileSystem::nameForType( t, { QStringLiteral( "C" ) } );
++#endif
+     }
+     QT_WARNING_POP
+ }
+diff --git a/src/libcalamares/partition/KPMTests.cpp b/src/libcalamares/partition/KPMTests.cpp
+index 9106279..0ce0577 100644
+--- a/src/libcalamares/partition/KPMTests.cpp
++++ b/src/libcalamares/partition/KPMTests.cpp
+@@ -76,7 +76,11 @@ KPMTests::testFSNames()
+     fsNames.reserve( fstypes.count() );
+     for ( const auto t : fstypes )
+     {
++#if WITH_KPMcore > 0x261100
++        QString s = FileSystem::untranslatedNameForType( t );
++#else
+         QString s = FileSystem::nameForType( t, { "C" } );  // Untranslated
++#endif
+         cDebug() << Logger::SubEntry << s;
+         fsNames.append( s );
+     }
+-- 
+2.98.0
+

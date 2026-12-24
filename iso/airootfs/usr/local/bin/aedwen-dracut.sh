@@ -12,7 +12,9 @@
 # Driven by the pacman hooks in /etc/pacman.d/hooks/*dracut* (which pass the
 # changed module paths on stdin via NeedsTargets). Can also be run by hand:
 #
-#   aedwen-dracut.sh install   # rebuild for kernels named on stdin
+#   aedwen-dracut.sh install   # rebuild for kernels named on stdin; anything
+#                              # else there (a DKMS driver, dracut, plymouth,
+#                              # ...) is in every image: rebuild them all
 #   aedwen-dracut.sh remove    # delete boot files for kernels named on stdin
 #   aedwen-dracut.sh all       # rebuild for every installed kernel
 #
@@ -22,8 +24,15 @@ cmd="${1:-all}"
 
 build() {  # $1 = kver, $2 = pkgbase
     echo ":: dracut: /boot/{vmlinuz,initramfs}-${2} (kernel ${1})"
+    # The initramfs first: it is the one that can run out of space, and a new
+    # kernel next to an old initramfs would not boot. dracut replaces the old
+    # image only once the new one is complete.
+    if ! dracut --force --quiet --kver "$1" "/boot/initramfs-${2}.img"; then
+        echo "error: no new initramfs for ${2}; /boot still has the previous kernel and initramfs." >&2
+        df -h /boot >&2
+        return 1
+    fi
     install -Dm644 "/usr/lib/modules/${1}/vmlinuz" "/boot/vmlinuz-${2}"
-    dracut --force --quiet --kver "$1" "/boot/initramfs-${2}.img"
 }
 
 purge() {  # $1 = pkgbase
@@ -31,17 +40,32 @@ purge() {  # $1 = pkgbase
     rm -f "/boot/vmlinuz-${1}" "/boot/initramfs-${1}.img"
 }
 
-if [[ "$cmd" == all ]]; then
+build_all() {
+    local kdir kver pkgbase
     for kdir in /usr/lib/modules/*/; do
         [[ -e "${kdir}pkgbase" ]] || continue
         kver="${kdir#/usr/lib/modules/}"; kver="${kver%/}"
         read -r pkgbase < "${kdir}pkgbase"
         build "$kver" "$pkgbase"
     done
+}
+
+if [[ "$cmd" == all ]]; then
+    build_all
     exit 0
 fi
 
-while read -r target; do
+mapfile -t targets
+if [[ "$cmd" == install ]]; then
+    for target in "${targets[@]}"; do
+        if [[ "${target#/}" != usr/lib/modules/*/pkgbase ]]; then
+            build_all
+            exit 0
+        fi
+    done
+fi
+
+for target in "${targets[@]}"; do
     target="${target#/}"
     [[ "$target" == usr/lib/modules/*/pkgbase ]] || continue
     kver="${target#usr/lib/modules/}"; kver="${kver%/pkgbase}"

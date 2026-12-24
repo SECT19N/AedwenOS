@@ -1,10 +1,8 @@
 # Package set for the AedwenOS live/install medium.
 #
 # Model A: this file is the single source of truth for the installed system.
-# Calamares clones the live filesystem to disk (unpackfs) and then removes the
-# packages marked "LIVE ONLY" below (see iso/airootfs/etc/calamares/modules/
-# packages.conf). The command-line installer (aedwen-install) installs the
-# non-LIVE-ONLY set directly.
+# Both installers copy the live filesystem to disk, and aedwen-postinstall then
+# removes everything below the "LIVE ONLY" line: that line is the only list.
 #
 # NOTE: keep every note on its own line -- this mkarchiso leaves trailing
 # whitespace when it strips an inline "# comment", which breaks the target.
@@ -155,9 +153,8 @@ ttf-dejavu
 ## AedwenOS UI font and monospace: IBM Plex Sans and IBM Plex Mono, used across
 ## the Qt widget style, the shell, the GTK theme, the installer and the
 ## terminal/editor themes (kdeglobals and the generators name them).
-## ttf-roboto and ttf-roboto-mono stay: apps that ask for plain Roboto get it,
-## and the boot-menu generator (aedwen-boot-accent) draws its wordmark in
-## Roboto Mono.
+## The boot-menu generator (aedwen-boot-accent) draws its wordmark in IBM Plex
+## Mono too. ttf-roboto and ttf-roboto-mono stay for apps that ask for Roboto.
 ttf-ibm-plex
 ttf-roboto
 ttf-roboto-mono
@@ -288,19 +285,10 @@ appstream
 python-cairo
 
 ## memory: kills the biggest app before a full RAM + swap freezes the desktop
-## (enabled in services-systemd.conf and aedwen-install)
+## (enabled in aedwen-postinstall)
 earlyoom
 
-## ------------------------------------------------------------------ LIVE ONLY
-## Present on the ISO to run the installer; removed from the installed system.
-## archiso builds the live initramfs with mkinitcpio + the archiso hooks:
-mkinitcpio
-mkinitcpio-archiso
-edk2-shell
-# calamares + ckbcomp (its keyboard module): from [aedwen-local], built by
-# scripts/build-localrepo.sh -- no longer in the official repos.
-calamares
-ckbcomp
+## AedwenOS's own packages, from [aedwen-local] (scripts/build-localrepo.sh)
 # aedwen-qstyle: the "Aedwen" widget style (Breeze + AedwenOS context menus,
 # kdeglobals [KDE] widgetStyle=Aedwen), built from packages/aedwen-qstyle into
 # [aedwen-local] by the same script.
@@ -316,6 +304,17 @@ aedwen-decoration
 # recolours the boot splash and Limine menu. packages/aedwen-tools, built
 # into [aedwen-local] by the same script.
 aedwen-tools
+
+## ------------------------------------------------------------------ LIVE ONLY
+## Present on the ISO to run the installer; removed from the installed system.
+## archiso builds the live initramfs with mkinitcpio + the archiso hooks:
+mkinitcpio
+mkinitcpio-archiso
+edk2-shell
+# calamares + ckbcomp (its keyboard module): from [aedwen-local], built by
+# scripts/build-localrepo.sh -- no longer in the official repos.
+calamares
+ckbcomp
 # os-prober: Calamares' partition module (via KPMcore) calls this itself to
 # detect other installed OSes and power the "Install alongside" option on the
 # partitioning screen -- no extra config needed, it's automatic upstream
@@ -324,7 +323,7 @@ aedwen-tools
 # are hand-written, not os-prober-driven).
 os-prober
 squashfs-tools
-# arch-install-scripts: pacstrap/genfstab for the installers
+# arch-install-scripts: genfstab/arch-chroot for aedwen-install
 arch-install-scripts
 gptfdisk
 parted

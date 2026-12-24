@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-seed="violet" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AedwenOS: a Linux desktop that follows your colour</title>
+<meta name="description" content="An Arch-based Linux distribution with its own KDE Plasma desktop. Pick one accent colour and the windows, icons, pointer, wallpaper, apps and boot menu follow it.">
+<link rel="canonical" href="https://sect19n.github.io/AedwenOS/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AedwenOS">
+<meta property="og:description" content="An Arch-based Linux desktop that follows the one colour you pick.">
+<meta property="og:url" content="https://sect19n.github.io/AedwenOS/">
+<meta property="og:image" content="https://sect19n.github.io/AedwenOS/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/IBMPlexSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="style.css">
+<script>
+// before the first paint, so a remembered look doesn't flash in
+(function (r) {
+  r.classList.add("js");
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem("aedwen-look")) || {}; } catch (e) {}
+  if (/^(blue|violet|teal|green|amber|rose)$/.test(saved.seed)) r.dataset.seed = saved.seed;
+  r.dataset.mode = /^(dark|light)$/.test(saved.mode) ? saved.mode
+    : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+})(document.documentElement);
+</script>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="field">
+  <header class="bar wrap">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M135.7 4.0 L147.3 23.0 L178.2 81.0 L307.7 334.0 L316.7 348.0 L325.0 358.6 L339.0 371.3 L347.4 376.0 L322.5 400.0 L323.0 400.8 L359.0 381.6 L375.9 375.0 L355.0 369.2 L344.0 363.9 L359.0 362.8 L376.0 363.6 L399.0 368.7 L418.0 377.6 L431.0 389.1 L444.0 395.7 L449.0 399.6 L455.3 407.0 L458.4 417.0 L458.0 417.7 L443.0 410.7 L432.0 408.6 L411.0 408.6 L399.0 410.6 L386.0 414.7 L373.0 420.6 L340.0 443.1 L318.0 454.3 L297.0 460.3 L253.0 467.6 L230.0 473.3 L228.8 473.0 L233.0 469.8 L258.0 452.7 L225.0 453.7 L196.0 458.8 L184.0 462.8 L169.0 469.5 L148.0 483.3 L91.0 506.2 L89.4 506.0 L161.0 463.6 L292.4 407.0 L289.0 406.6 L272.0 409.7 L230.0 421.3 L228.2 421.0 L264.2 383.0 L289.3 354.0 L288.0 353.8 L254.0 376.5 L129.7 462.0 L214.3 377.0 L214.5 376.0 L203.1 367.0 L203.2 366.0 L245.6 356.0 L212.0 352.2 L186.0 345.8 L171.7 330.0 L148.1 301.0 L150.0 300.7 L196.0 316.3 L223.0 323.3 L246.0 327.4 L261.0 328.0 L232.0 318.2 L208.0 308.1 L150.2 279.0 L115.8 215.0 L116.0 213.2 L119.0 214.8 L193.0 261.3 L225.0 280.2 L241.0 288.4 L248.5 291.0 L193.0 246.3 L137.6 199.0 L119.6 132.0 L119.0 125.8 L201.0 209.3 L232.2 238.0 L136.2 103.0Z M392.0 379.8 L398.5 385.0 L402.9 392.0 L407.0 395.3 L424.0 395.5 L424.6 395.0 L423.0 393.7 L412.0 386.8 L402.0 382.5Z"/></svg>
+      AedwenOS
+    </a>
+    <nav aria-label="Main">
+      <a href="#get">Download</a>
+      <a href="https://github.com/SECT19N/AedwenOS/blob/master/docs/installing.md">Install guide</a>
+      <a href="https://github.com/SECT19N/AedwenOS">Source</a>
+    </nav>
+  </header>
+
+  <div class="hero wrap">
+    <h1>Pick a colour. <span>The whole desktop follows.</span></h1>
+    <div class="pitch">
+      <p>AedwenOS is an Arch-based Linux distribution with its own KDE Plasma desktop. Choose one accent, and the windows, icons, pointer, wallpaper and even the boot menu are redrawn to match.</p>
+      <p class="actions"><a class="button" href="#get">Get AedwenOS</a> <a href="#status">It’s experimental: read this first</a></p>
+    </div>
+    <form class="picker" aria-label="Try a look on this page">
+      <fieldset class="seeds">
+        <legend>Accent colour</legend>
+        <label style="--seed: var(--seed-blue)"><input type="radio" name="seed" value="blue"><span></span><b>Blue</b></label>
+        <label style="--seed: var(--seed-violet)"><input type="radio" name="seed" value="violet" checked><span></span><b>Violet</b></label>
+        <label style="--seed: var(--seed-teal)"><input type="radio" name="seed" value="teal"><span></span><b>Teal</b></label>
+        <label style="--seed: var(--seed-green)"><input type="radio" name="seed" value="green"><span></span><b>Green</b></label>
+        <label style="--seed: var(--seed-amber)"><input type="radio" name="seed" value="amber"><span></span><b>Amber</b></label>
+        <label style="--seed: var(--seed-rose)"><input type="radio" name="seed" value="rose"><span></span><b>Rose</b></label>
+      </fieldset>
+      <fieldset class="modes">
+        <legend>Theme</legend>
+        <label><input type="radio" name="mode" value="dark" checked><span>Dark</span></label>
+        <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+      </fieldset>
+    </form>
+  </div>
+</div>
+
+<main id="main">
+  <figure class="desktop wrap">
+    <img data-desktop src="shots/desktop-violet-dark.webp" width="1920" height="1080" fetchpriority="high"
+         alt="The AedwenOS desktop in violet, dark: the file manager, the Kate editor and the Appearance settings.">
+    <figcaption>A real screenshot in each colour, not a mock-up. This is the Appearance page you’d use to change it.</figcaption>
+  </figure>
+
+  <section class="reach wrap">
+    <h2>One palette draws everything</h2>
+    <div class="prose">
+      <p>Most themes stop at the window borders. AedwenOS works out a full Material 3 palette from your accent, then uses it to redraw the parts that usually stay behind: Konsole and Kate, GTK apps, folder icons, the pointer and the wallpaper.</p>
+      <p>The top bar, dock, launcher, Quick Settings and notifications are its own, built for the same look. There are six accents to start from, a picker for any other colour, and a high-contrast setting. The boot screen and boot menu take the new colour at your next restart, once you’ve entered your password.</p>
+    </div>
+    <div class="details">
+      <figure><img data-desktop src="shots/desktop-violet-dark.webp" alt="" style="--at: -226px -196px"><figcaption>Folder icons</figcaption></figure>
+      <figure><img data-desktop src="shots/desktop-violet-dark.webp" alt="" style="--at: -196px -676px"><figcaption>Code in Kate</figcaption></figure>
+      <figure><img data-desktop src="shots/desktop-violet-dark.webp" alt="" style="--at: right -112px top -686px"><figcaption>Buttons and switches</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="undo">
+    <div class="wrap">
+      <div class="prose">
+        <h2>Undo a bad update from the boot menu</h2>
+        <p>Your system is saved before and after each package change. If an update breaks something, go back to the moment before it.</p>
+        <ol>
+          <li><strong>Restart and open Snapshots.</strong> Each one is labelled with the command that made it.</li>
+          <li><strong>Start the one that worked.</strong> You get your normal desktop to look around in, and the snapshot itself isn’t changed.</li>
+          <li><strong>Keep it.</strong> Run <code>limine-snapper-restore</code> and restart. Files in your home folder stay as they are.</li>
+        </ol>
+      </div>
+      <img id="boot" src="shots/boot-violet.webp" width="1320" height="1010" loading="lazy"
+           alt="The AedwenOS boot menu, listing snapshots by date with the command that made each one.">
+    </div>
+  </section>
+
+  <section class="under wrap">
+    <h2>Plain Arch underneath</h2>
+    <dl>
+      <div><dt>Packages</dt><dd>pacman and paru, with the AUR and Chaotic-AUR ready to use</dd></div>
+      <div><dt>Desktop</dt><dd>KDE Plasma 6 on Wayland</dd></div>
+      <div><dt>Kernel</dt><dd>linux-zen</dd></div>
+      <div><dt>Files</dt><dd>Btrfs with compression, and automatic snapshots</dd></div>
+      <div><dt>Boot</dt><dd>Limine</dd></div>
+      <div><dt>Installing</dt><dd>A graphical installer that lets you choose extra apps, or one command in a terminal</dd></div>
+    </dl>
+  </section>
+
+  <section class="status wrap" id="status">
+    <h2>Before you install</h2>
+    <div class="prose">
+      <p>AedwenOS is experimental. Try it in a virtual machine or on a spare computer first, and back up anything you care about: installing replaces what’s on the disk you choose.</p>
+      <ul>
+        <li>Your computer needs a 64-bit Intel or AMD processor and UEFI, with Secure Boot turned off.</li>
+        <li>Disk encryption isn’t available yet.</li>
+        <li>Nvidia cards need to be GTX 16, RTX 20 or newer. Older ones aren’t supported yet.</li>
+        <li>Arch packages update as usual. Changes to the AedwenOS desktop only arrive with a new ISO for now.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="get" id="get">
+    <div class="wrap">
+      <h2>Get AedwenOS</h2>
+      <div class="ways">
+        <div>
+          <h3>Download version 0.1.0</h3>
+          <p>Released 16 November 2026. The desktop and boot menu pictured here are newer than this version. To get them now, build the ISO yourself.</p>
+          <p class="actions">
+            <a class="button" href="https://archive.org/download/aedwenos-v0.1.0/aedwenos-2026.11.16-g2549eb8-x86_64.iso">Download ISO</a>
+            <a href="https://archive.org/download/aedwenos-v0.1.0/aedwenos-v0.1.0_archive.torrent">Torrent</a>
+            <a href="https://github.com/SECT19N/AedwenOS/releases/tag/v0.1.0">Release notes</a>
+          </p>
+          <p>Check the file before you use it. This prints “OK” if the download is intact:</p>
+          <div class="code"><pre tabindex="0"><code>echo "9741415ea0c17348e894fa874be22e4835386b954b6bccc5bd71d4b3d4f7c20e  aedwenos-2026.11.16-g2549eb8-x86_64.iso" | sha256sum -c</code></pre><button type="button">Copy</button></div>
+        </div>
+        <div>
+          <h3>Build the latest</h3>
+          <p>On an Arch-based system with Chaotic-AUR set up. The <a href="https://github.com/SECT19N/AedwenOS/blob/master/docs/building.md">build guide</a> covers that, and other systems.</p>
+          <div class="code"><pre tabindex="0"><code>sudo pacman -S archiso
+git clone https://github.com/SECT19N/AedwenOS.git
+cd AedwenOS
+scripts/build-localrepo.sh
+./build.sh
+./test-vm.sh</code></pre><button type="button">Copy</button></div>
+          <p>The last line starts your new ISO in a virtual machine.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Found a problem? <a href="https://github.com/SECT19N/AedwenOS/issues">Report it on GitHub</a>, or see <a href="https://github.com/SECT19N/AedwenOS/blob/master/CONTRIBUTING.md">how to contribute</a>.</p>
+  <p>The code is <a href="https://github.com/SECT19N/AedwenOS/blob/master/LICENSE">GPL-3.0-or-later</a> and the artwork is <a href="https://github.com/SECT19N/AedwenOS/blob/master/LICENSE-ARTWORK">CC BY-SA 4.0</a>. The AedwenOS name and logo aren’t covered by either. AedwenOS is not affiliated with Arch Linux or KDE.</p>
+</footer>
+</body>
+</html>

@@ -33,8 +33,16 @@ snapshot pair around every `pacman`/`paru` transaction, and `snapper`'s
 timeline timers additionally take hourly/daily/weekly/monthly snapshots on
 their own schedule (`snapper list` to see them, `snapper list-configs` for the
 config name). `limine-snapper-sync` keeps a "Snapshots" entry in the Limine
-boot menu in sync automatically, so a broken update can be booted into and
-rolled back without any extra tooling.
+boot menu in sync automatically, so a broken update can be rolled back without
+any extra tooling: start the snapshot from the menu, check that it works, run
+`limine-snapper-restore` and restart. Changes made to the system while a
+snapshot is running are lost at the restart; files in `/home` are kept.
+
+Snapshots need the kernel and initramfs they were made with, so `/boot` keeps a
+copy of each version (about 290 MB; snapshots with the same version share one).
+When `/boot` reaches `LIMIT_USAGE_PERCENT` in `/etc/limine-snapper-sync.conf`,
+the oldest snapshots leave the menu; `snapper` still has them. The installer
+sets that limit so the next kernel update always fits.
 
 **Firewall.** `firewalld` is enabled with SSH allowed in the default
 (`public`) zone; no other services are pre-opened, and `sshd` itself is not

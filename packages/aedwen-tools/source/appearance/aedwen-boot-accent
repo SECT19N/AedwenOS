@@ -8,7 +8,9 @@
 #
 # Everything is rendered into a temporary directory first, with the same
 # generators the ISO build uses (/usr/lib/aedwen). Nothing on the system
-# changes unless all of them succeed. /boot/limine.conf keeps its entries,
+# changes unless all of them succeed. /boot/limine.conf keeps its entries, and
+# its default_entry and timeout (without default_entry the menu would stop
+# booting by itself: the first entry is a group);
 # and only the global block above the first entry is replaced; the old file
 # is kept as limine.conf.bak. Plymouth lives in the initramfs, so the
 # initramfs is rebuilt afterwards. One run at a time: a second one waits for
@@ -53,15 +55,28 @@ out.write_to_png(path)
 PY
 fi
 
-limine_conf=""
+limine=""
 if [[ -f /boot/limine.conf ]]; then
     python3 "$lib/generate-limine-wallpaper.py" --hue "$hue" --eagle "$mask" \
         --out "$work/limine-wallpaper.png" --conf "$work/global.conf" >/dev/null
-    limine_conf=$work/limine.conf
-    # new global block + the existing entries (from the first "/" line on)
-    { cat "$work/global.conf"; echo; sed -n '/^\//,$p' /boot/limine.conf; } >"$limine_conf"
-    grep -q '^/' "$limine_conf" || { echo "aedwen-boot-accent: no entries in /boot/limine.conf, leaving it alone" >&2; limine_conf=""; }
+    limine=1
+    grep -q '^/' /boot/limine.conf || { echo "aedwen-boot-accent: no entries in /boot/limine.conf, leaving it alone" >&2; limine=""; }
 fi
+
+# new global block, with the options that are the system's (or the user's) own
+# rather than part of the look, + the existing entries (from the first "/" on)
+merge_conf() { # OLD GLOBAL
+    local key line keep=() drop=()
+    for key in timeout default_entry remember_last_entry; do
+        line=$(sed '/^\//,$d' "$1" | grep -E "^[[:space:]]*$key:" | tail -n1) || continue
+        keep+=("$line")
+        drop+=(-e "/^$key:/d")
+    done
+    sed "${drop[@]}" -e '' "$2"
+    (( ${#keep[@]} )) && printf '%s\n' "${keep[@]}"
+    echo
+    sed -n '/^\//,$p' "$1"
+}
 
 # --- install ------------------------------------------------------------------
 if [[ -d $work/plymouth ]]; then
@@ -72,12 +87,22 @@ if [[ -d $work/plymouth ]]; then
     mv "$theme.new" "$theme"
     rm -rf "$theme.old"
 fi
-if [[ -n $limine_conf ]]; then
+if [[ -n $limine ]]; then
+    # limine-snapper-sync edits the same file after every snapshot: read, merge
+    # and replace it under the lock it uses
+    mutex=/usr/lib/limine/limine-mutex
+    if [[ -r $mutex ]]; then
+        # shellcheck source=/dev/null
+        source "$mutex"
+        mutex_lock aedwen-boot-accent
+    fi
+    merge_conf /boot/limine.conf "$work/global.conf" >"$work/limine.conf"
     cp -a /boot/limine.conf /boot/limine.conf.bak
     install -m644 "$work/limine-wallpaper.png" /boot/limine-wallpaper.png.new
     mv /boot/limine-wallpaper.png.new /boot/limine-wallpaper.png
-    install -m644 "$limine_conf" /boot/limine.conf.new
+    install -m644 "$work/limine.conf" /boot/limine.conf.new
     mv /boot/limine.conf.new /boot/limine.conf
+    if [[ -r $mutex ]]; then mutex_unlock; fi
 fi
 
 # Plymouth is in the initramfs: rebuild it (under the lock, so two runs

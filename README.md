@@ -8,7 +8,8 @@ accent colour you pick. The root filesystem is Btrfs with snapshots you can boot
 from the Limine menu.
 
 This repository contains everything needed to build its installation medium (a
-live ISO) from source and to install the system to disk.
+live ISO) from source and to install the system to disk. The website is
+<https://sect19n.github.io/AedwenOS/>.
 
 > **Project status: experimental / pre-alpha.**
 > The ISO is not yet confirmed to boot on all hardware. Both installers (the
@@ -54,8 +55,8 @@ Boot the ISO and run **Install AedwenOS** (Calamares), or `sudo aedwen-install
 
 | Layer           | Choice                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------- |
-| Base            | Arch Linux (`pacstrap`), kernel `linux-zen`                                             |
-| Boot            | [Limine](https://wiki.archlinux.org/title/Limine) on the installed system; UEFI only     |
+| Base            | Arch Linux, kernel `linux-zen`                                                          |
+| Boot            | [Limine](https://wiki.archlinux.org/title/Limine), on the ISO and installed; UEFI only   |
 | Initramfs       | dracut on the installed system (the live ISO uses mkinitcpio, as archiso requires)       |
 | Filesystem      | Btrfs with subvolumes and zstd; `snapper` + `snap-pac` snapshots                         |
 | Desktop         | KDE Plasma on Wayland, SDDM, the AedwenOS shell widgets (`org.aedwen.*`)                 |
@@ -84,10 +85,9 @@ Planned:
 - Package the shell and theme and host a pacman repository, so installed systems
   receive theme and shell updates (today they come only with a new ISO).
 - `aedwen-update` (mirror refresh, keyring-first upgrade, reboot hint).
-- Accent-following Plymouth and Limine themes at run time.
 - Disk encryption (LUKS) and legacy BIOS support; Secure Boot.
-- Branding (`os-release`, a real logo), a GitHub Pages site, a "keep existing
-  /home" option in `aedwen-install`, and optionally extra kernels.
+- Branding (a real logo), a "keep existing /home" option in `aedwen-install`,
+  and optionally extra kernels.
 
 ## Contributing
 

@@ -51,8 +51,13 @@ Why the system is built the way it is, and where things live. Back to the [READM
   systemd user path unit then runs `aedwen-cursors`, `aedwen-icons` and
   `aedwen-apps`, which rebuild the cursors, icons, Konsole/Kate themes and
   wallpaper for that accent on the user's machine, using the same generators
-  that make the ISO's violet defaults. The boot splash and Limine only change
-  when the system is (re)installed or updated, not live.
+  that make the ISO's violet defaults. On an installed system the Appearance
+  settings also recolour the boot splash and the Limine menu, through
+  `aedwen-boot-accent` (it asks for the password and rebuilds the initramfs);
+  those two show from the next restart. `kdeglobals` must not carry an
+  `AccentColor` of ours: Plasma treats that key as the user's own choice, keeps
+  it across scheme changes and tints the new scheme with it. The helpers read
+  the accent from the active colour scheme (`palette_lib.desktop_seed`).
 
 - **Btrfs is the root filesystem.** It is mature, widely deployed, readable
   directly by Limine, and supports the subvolume/snapshot layout the installers
@@ -68,19 +73,34 @@ Why the system is built the way it is, and where things live. Back to the [READM
 
 - **The installed system uses dracut; the live ISO uses mkinitcpio.** archiso
   builds the live initramfs with mkinitcpio and its scripts require it, so the
-  ISO keeps mkinitcpio. That initramfs is thrown away on install: the `packages`
-  module removes mkinitcpio, and both installers register dracut pacman hooks
-  and generate pkgbase-named images (`initramfs-linux-zen.img`) via the shared
+  ISO keeps mkinitcpio. That initramfs is thrown away on install:
+  `aedwen-postinstall` removes mkinitcpio, registers dracut pacman hooks and
+  generates pkgbase-named images (`initramfs-linux-zen.img`) via the
   `aedwen-dracut.sh` helper. dracut is built non-host-only for portability.
+  The hooks also rebuild the images when a DKMS driver (nvidia), dracut,
+  systemd, Plymouth or the CPU microcode is updated, since the images contain
+  copies of those.
 
-- **The live ISO itself does not use Limine.** archiso has no Limine boot mode,
-  so the ISO boots through systemd-boot. Limine is
-  used only on installed systems. Adding Limine to the ISO would require
-  post-processing the image, as the CachyOS `iso-profiles` project does.
+- **Snapshots boot read-only, with a temporary writable layer.** The login
+  screen and much else needs a writable root, so the dracut module
+  `91aedwen-snapshot-overlay` puts a tmpfs overlay on top of a read-only Btrfs
+  root. Changes made there are gone after a restart; `limine-snapper-restore`
+  makes the snapshot the real system. `limine-dracut-support` has such a module
+  too, but also brings its own kernel, menu and Limine hooks.
+
+- **The kernels are sub-entries in the boot menu** (`/+AedwenOS`, then
+  `//linux-zen`) because `limine-snapper-sync` only snapshots kernels it finds
+  that way. Limine doesn't boot a group by itself, so `limine.conf` needs its
+  `default_entry` line; `aedwen-boot-accent` keeps it when it rewrites the look.
+
+- **The live ISO gets Limine after it is built.** archiso has no Limine boot
+  mode, so `mkarchiso` builds the ISO with systemd-boot, and `build.sh` then
+  replaces it in the ISO's EFI partition with Limine and the same menu look the
+  installed system has (`scripts/limine-live-esp.sh`).
 
 - **Calamares installs by cloning, not by re-downloading.** The `unpackfs`
-  module copies the live filesystem to disk and the `packages` module prunes
-  the live-only packages. This keeps installation fast and possible offline, at
+  module copies the live filesystem to disk and `aedwen-postinstall` prunes
+  the live-only packages; `aedwen-install` copies the same image. This keeps installation fast and possible offline, at
   the cost of coupling the ISO contents to the installed system. Optional
   software is handled the same way: the Extras page keeps every pack on the
   image and removes the unselected ones after the copy, so the install stays
@@ -111,7 +131,9 @@ AedwenOS/
 ├── build.sh                      Build wrapper (calls mkarchiso)
 ├── test-vm.sh                    Boot the built ISO in QEMU
 ├── CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md
-├── .github/                      Release workflow, issue forms, pull request template
+├── .github/                      Release and website workflows, issue forms, pull request template
+├── site/                         The website (GitHub Pages): plain HTML, CSS and one script.
+│                                 palette.css is generated; shots/ are captures of the live ISO
 ├── packages/                     PKGBUILDs: aedwen-tools, aedwen-qstyle, aedwen-decoration,
 │                                 calamares
 ├── scripts/
@@ -128,12 +150,13 @@ AedwenOS/
 │   ├── packages.x86_64           Package set (source of truth for the install)
 │   ├── pacman.conf               Repositories used during the build
 │   ├── localrepo/                [aedwen-local] repo, built by scripts/build-localrepo.sh (git-ignored)
-│   ├── efiboot/                  Live-medium boot menu (UEFI, systemd-boot)
+│   ├── efiboot/                  Live-medium boot entry (replaced by Limine, see limine-live-esp.sh)
 │   └── airootfs/                 Overlay applied to the live filesystem
 │       ├── root/customize_airootfs.sh  Runs once during the build (bakes in the pacman keyring)
 │       ├── etc/                  System configuration, autologin, first-boot setup
 │       ├── etc/calamares/        Calamares sequence, modules, branding
-│       │   └── modules/packages.conf   LIVE ONLY packages removed after install
+│       ├── usr/share/aedwen/pacman-hooks/  Hooks aedwen-postinstall gives the installed system
+│       ├── usr/lib/dracut/modules.d/91aedwen-snapshot-overlay/  Writable layer for snapshots
 │       ├── usr/lib/qt6/qml/org/aedwen/  Shell QML modules: ui (design tokens and
 │       │                             components), shell (shared actions)
 │       ├── usr/share/plasma/plasmoids/org.aedwen.*  Top bar and dock widgets
@@ -141,6 +164,7 @@ AedwenOS/
 │       ├── usr/share/plasma/look-and-feel/          AedwenOS (dark) and AedwenOS Light
 │       └── usr/local/bin/
 │           ├── aedwen-install        Command-line installer
+│           ├── aedwen-postinstall    The setup steps both installers share
 │           ├── aedwen-cursors / -icons / -apps   Rebuild the accent-coloured cursors, icons,
 │           │                         Konsole/Kate themes and wallpaper
 │           ├── aedwen-dracut.sh      Initramfs regeneration helper (pacman hooks)

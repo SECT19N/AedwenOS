@@ -27,32 +27,55 @@ fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 air=$root/iso/airootfs
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+
+# Services started on the private bus (kactivitymanagerd, ksecretd, the desktop
+# portal) outlive it and this script. Stop everything on *this* bus, and only
+# that: the desktop's own services have another address in their environment.
+cleanup() {
+    local pid
+    for pid in $(pgrep -u "$EUID" .); do
+        [[ $pid != "$$" ]] || continue
+        if { tr '\0' '\n' <"/proc/$pid/environ"; } 2>/dev/null \
+            | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"; then
+            kill "$pid" 2>/dev/null
+        fi
+    done
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 command -v plasmawindowed >/dev/null || { echo "plasmawindowed not found" >&2; exit 2; }
 
 export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
 export XDG_DATA_DIRS=$air/usr/share:/usr/local/share:/usr/share
 export QML_IMPORT_PATH=$air/usr/lib/qt6/qml
-export XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data
-mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
-cp "$air/etc/xdg/kdeglobals" "$XDG_CONFIG_HOME/"
 
-fail=0
-for dir in "$air"/usr/share/plasma/plasmoids/org.aedwen.*; do
-    id=$(basename "$dir")
-    log=$tmp/$id.log
-    timeout 8 plasmawindowed "$id" >"$log" 2>&1
+check() { # one widget; writes $tmp/<id>.result
+    local id=$1 log=$tmp/$1.log errors
+    # its own config and data: the widgets run side by side
+    export XDG_CONFIG_HOME=$tmp/$id/config XDG_DATA_HOME=$tmp/$id/data
+    mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+    cp "$air/etc/xdg/kdeglobals" "$XDG_CONFIG_HOME/"
+    timeout -k 2 8 plasmawindowed "$id" >"$log" 2>&1
     # QML errors carry the file:line of the offending .qml; tile failures are
     # logged by the quick-settings popup itself.
     errors=$(grep -E "(\.qml:[0-9]+|aedwen quicksettings: tile .* failed)" "$log" \
              | grep -vE "Injection of parameters into signal handlers is deprecated" | sort -u)
     if [[ -n $errors ]]; then
-        echo "FAIL $id"
-        sed 's/^/    /' <<<"$errors"
-        fail=1
+        { echo "FAIL $id"; sed 's/^/    /' <<<"$errors"; } >"$tmp/$id.result"
     else
-        echo "ok   $id"
+        echo "ok   $id" >"$tmp/$id.result"
     fi
+}
+
+# plasmawindowed never exits by itself, so each widget takes the full timeout:
+# run a few at a time.
+jobs=0
+for dir in "$air"/usr/share/plasma/plasmoids/org.aedwen.*; do
+    check "$(basename "$dir")" &
+    (( ++jobs % 4 )) || wait
 done
-exit $fail
+wait
+cat "$tmp"/*.result
+! grep -q '^FAIL' "$tmp"/*.result

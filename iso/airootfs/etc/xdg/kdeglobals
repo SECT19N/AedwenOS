@@ -117,7 +117,6 @@ ForegroundPositive=#4b2888
 ForegroundVisited=#37304e
 
 [General]
-AccentColor=205,172,255
 ColorScheme=AedwenOSVioletDarkExpressive
 Name=AedwenOS · Violet (Dark)
 shadeSortColumn=true

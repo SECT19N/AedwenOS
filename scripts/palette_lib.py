@@ -81,6 +81,32 @@ def seed_hex_for(hex_color):
     return oklch_to_srgb_hex(0.6, 0.15, h)
 
 
+def desktop_seed(kread):
+    """The seed of the look a KDE desktop has now; kread(file, group, key) reads
+    its settings. An accent the user set in KDE's own Colors page wins.
+    Otherwise it is the active colour scheme's: kdeglobals has no AccentColor
+    then, since Plasma would tint every scheme with it (generate-kdeglobals.py)."""
+    import os
+
+    rgb = kread("kdeglobals", "General", "AccentColor")
+    if not rgb:
+        dirs = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+        dirs += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+        name = kread("kdeglobals", "General", "ColorScheme")
+        for d in dirs:
+            try:
+                with open(os.path.join(d, "color-schemes", name + ".colors")) as f:
+                    rgb = next((l.split("=", 1)[1] for l in f if l.startswith("AccentColor=")), "")
+                break
+            except OSError:
+                continue
+    try:
+        r, g, b = (int(v) for v in rgb.split(",")[:3])
+    except ValueError:
+        return SEED_HEX[DEFAULT_SEED]
+    return seed_hex_for(f"#{r:02x}{g:02x}{b:02x}")
+
+
 def palette(H, dark, expressive):
     k = 1.5 if expressive else 1.0
     T = H + 70

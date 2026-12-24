@@ -10,8 +10,12 @@ the WCAG limits.
   python3 -I scripts/check-theme.py
   python3 -I scripts/check-theme.py -v      # show every generator and its output
 
-Generators that need tools this machine lacks (xcursorgen, Pillow, fontTools)
-are skipped and listed; CI installs them so nothing is skipped there.
+Generators that need tools this machine lacks (cairo, ffmpeg, xcursorgen, a
+font) are skipped and listed, and the last line says how many: a run with
+skips has not checked everything. CI installs them all, and passes --strict
+there so that a skip fails the check.
+
+  python3 -I scripts/check-theme.py --strict   # a skipped generator is a failure
 """
 import gzip
 import importlib.util
@@ -23,32 +27,38 @@ import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PY = [sys.executable, "-I"]
-# (name, args, needs): `needs` is a python module or an executable that must exist
+# (name, args, needs): `needs` lists what must exist: "py:<module>",
+# "bin:<executable>" or "font:<family>" (cairo silently draws another font when
+# the family is missing, which would show up as a stale picture)
 GENERATORS = [
-    ("generate-colorscheme.py", [], None),
-    ("generate-kdeglobals.py", [], None),
-    ("generate-aurorae-theme.py", [], None),
-    ("generate-gtk-theme.py", [], None),
-    ("generate-plasma-theme.py", [], None),
-    ("generate-plasma-theme.py", ["--contrast", "high"], None),
-    ("generate-app-themes.py", [], None),
-    ("generate-sounds.py", [], None),
-    ("generate-m3-shapes.py", [], None),
-    ("generate-plymouth-assets.py", [], "PIL"),
-    ("generate-limine-wallpaper.py", [], "PIL"),
-    ("generate-desktop-wallpaper.py", [], "cairo"),
-    ("generate-icons.py", ["--all-static"], None),
-    ("generate-cursors.py", ["--all-static"], "xcursorgen"),
+    ("generate-colorscheme.py", [], []),
+    ("generate-kdeglobals.py", [], []),
+    ("generate-aurorae-theme.py", [], []),
+    ("generate-gtk-theme.py", [], []),
+    ("generate-plasma-theme.py", [], []),
+    ("generate-plasma-theme.py", ["--contrast", "high"], []),
+    ("generate-app-themes.py", [], []),
+    ("generate-sounds.py", [], ["bin:ffmpeg"]),
+    ("generate-m3-shapes.py", [], []),
+    ("generate-plymouth-assets.py", [], ["py:cairo"]),
+    ("generate-limine-wallpaper.py", [], ["py:cairo", "font:IBM Plex Mono"]),
+    ("generate-desktop-wallpaper.py", [], ["py:cairo"]),
+    ("generate-icons.py", ["--all-static"], []),
+    ("generate-cursors.py", ["--all-static"], ["bin:xcursorgen"]),
+    ("generate-site-palette.py", [], []),
 ]
 IGNORE = {".git", "work", "out", "localrepo", "__pycache__"}
 
 
 def have(need):
-    if need is None:
-        return True
-    if need == "xcursorgen":
-        return shutil.which(need) is not None
-    return importlib.util.find_spec(need) is not None
+    kind, name = need.split(":", 1)
+    if kind == "bin":
+        return shutil.which(name) is not None
+    if kind == "font":
+        if not shutil.which("fc-list"):
+            return False
+        return bool(subprocess.run(["fc-list", name], capture_output=True, text=True).stdout.strip())
+    return importlib.util.find_spec(name) is not None
 
 
 def content(path):
@@ -57,26 +67,33 @@ def content(path):
     if path.endswith(".svgz"):
         with gzip.open(path, "rb") as f:
             return f.read()
-    if path.endswith(".png") and importlib.util.find_spec("PIL"):
-        from PIL import Image
-        im = Image.open(path).convert("RGBA")
-        return im.tobytes() + repr(im.size).encode()
+    if path.endswith(".png"):
+        if importlib.util.find_spec("PIL"):
+            from PIL import Image
+            im = Image.open(path).convert("RGBA")
+            return im.tobytes() + repr(im.size).encode()
+        if importlib.util.find_spec("cairo"):
+            import cairo
+            im = cairo.ImageSurface.create_from_png(path)
+            return bytes(im.get_data()) + repr((im.get_format(), im.get_width(), im.get_height())).encode()
     with open(path, "rb") as f:
         return f.read()
 
 
 def main():
     verbose = "-v" in sys.argv
+    strict = "--strict" in sys.argv
     fails = 0
     skipped = []
     tmp = tempfile.mkdtemp(prefix="aedwen-theme-")
     try:
         work = os.path.join(tmp, "tree")
         shutil.copytree(ROOT, work, symlinks=True, ignore=lambda d, names: [n for n in names if n in IGNORE])
-        for name, args, need in GENERATORS:
+        for name, args, needs in GENERATORS:
             label = " ".join([name] + args)
-            if not have(need):
-                skipped.append(f"{label} (needs {need})")
+            missing = [n.split(":", 1)[1] for n in needs if not have(n)]
+            if missing:
+                skipped.append(f"{label} (needs {', '.join(missing)})")
                 continue
             r = subprocess.run(PY + [os.path.join("scripts", name)] + args, cwd=work,
                                capture_output=True, text=True)
@@ -86,7 +103,7 @@ def main():
             elif verbose:
                 print(f"ran  {label}")
         stale = []
-        for dirpath, dirs, files in os.walk(os.path.join(work, "iso")):
+        for dirpath, dirs, files in (e for top in ("iso", "site") for e in os.walk(os.path.join(work, top))):
             dirs[:] = [d for d in dirs if d not in IGNORE]
             for fn in files:
                 new = os.path.join(dirpath, fn)
@@ -113,7 +130,12 @@ def main():
             fails += 1
     for s in skipped:
         print("skipped", s)
-    print("theme check:", "FAILED" if fails else "ok")
+    if strict:
+        fails += len(skipped)
+    result = "FAILED" if fails else "ok"
+    if skipped:
+        result += f" ({len(skipped)} of {len(GENERATORS)} generators were skipped, not checked)"
+    print("theme check:", result)
     return 1 if fails else 0
 
 
