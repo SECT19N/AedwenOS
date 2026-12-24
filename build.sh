@@ -96,6 +96,11 @@ export GIT_DIRTY=""
 
 [[ "$FAST" == 1 ]] && echo "--fast: using low squashfs compression for a quicker build"
 
+# The folders the files below go in. Made here so that they belong to the
+# invoking user: left to "install -D", root would own them, and git could then
+# not switch branches or pull.
+install -d -o "${SUDO_UID:-0}" -g "${SUDO_GID:-0}" \
+    "$profile/airootfs/usr/share/aedwenos" "$profile/airootfs/usr/lib/aedwen"
 # Ship the package list onto the ISO: aedwen-postinstall removes what is below
 # its LIVE ONLY marker from an installed system. Owned by the invoking user, not root.
 install -Dm644 -o "${SUDO_UID:-0}" -g "${SUDO_GID:-0}" "$profile/packages.x86_64" \
