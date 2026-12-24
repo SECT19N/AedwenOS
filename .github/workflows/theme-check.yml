@@ -37,7 +37,7 @@ jobs:
     continue-on-error: true
     steps:
       - name: Install Plasma
-        run: pacman -Syu --noconfirm --needed git plasma-workspace plasma-desktop plasma-sdk qt6-declarative plasma-nm bluedevil
+        run: pacman -Syu --noconfirm --needed git plasma-workspace plasma-desktop plasma-sdk qt6-declarative plasma-nm plasma-pa bluedevil
 
       - uses: actions/checkout@v4
 

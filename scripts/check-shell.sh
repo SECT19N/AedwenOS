@@ -9,59 +9,76 @@
 #
 # Nothing is installed: widgets are loaded from the repo through
 # XDG_DATA_DIRS / QML_IMPORT_PATH, offscreen, with a throwaway config and
-# data dir, and on a private D-Bus session (re-exec below), so your own
-# desktop and settings are untouched. The private bus matters: the launcher
-# seeds its pinned apps through kactivitymanagerd, which lives on the session
-# bus and would otherwise write them into your real start menu.
+# data dir, and on a private D-Bus session, so your own desktop and settings
+# are untouched. The private bus matters: the launcher seeds its pinned apps
+# through kactivitymanagerd, which lives on the session bus and would otherwise
+# write them into your real start menu. Each widget gets a bus of its own,
+# because plasmawindowed is a single-instance app: on a shared one, the later
+# widgets open inside the first one's process and their errors end up there.
 #
 # Usage: scripts/check-shell.sh            (needs plasmawindowed: plasma-sdk
 #                                           or plasma-workspace's own copy)
 set -uo pipefail
 
-# Re-run on a private session bus so nothing reaches the real desktop's daemons.
-if [[ -z ${AEDWEN_CHECK_ISOLATED:-} ]]; then
-    command -v dbus-run-session >/dev/null || { echo "dbus-run-session not found (needed so the check cannot touch your desktop)" >&2; exit 2; }
-    AEDWEN_CHECK_ISOLATED=1 exec dbus-run-session -- "$0" "$@"
+# Services started on a private bus (kactivitymanagerd, ksecretd, the desktop
+# portal) outlive it. Stop everything on *this* bus, and only that: the
+# desktop's own services have another address in their environment. Wait until
+# they are gone, as they may still be writing to the throwaway folders.
+stop_bus() {
+    local pid try found sig=TERM
+    for try in {1..30}; do
+        found=0
+        for pid in $(pgrep -u "$EUID" .); do
+            [[ $pid != "$$" ]] || continue
+            if { tr '\0' '\n' <"/proc/$pid/environ"; } 2>/dev/null \
+                | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"; then
+                kill -s "$sig" "$pid" 2>/dev/null && found=1
+            fi
+        done
+        (( found )) || return 0
+        (( try < 15 )) || sig=KILL
+        sleep 0.1
+    done
+}
+
+# Called by check() below, on the private bus of one widget.
+if [[ ${1:-} == --on-private-bus ]]; then
+    trap stop_bus EXIT
+    trap 'exit 130' INT TERM
+    timeout -k 2 8 plasmawindowed "$2" >"$3" 2>&1
+    exit
 fi
+
+for tool in dbus-run-session plasmawindowed; do
+    command -v "$tool" >/dev/null || { echo "$tool not found" >&2; exit 2; }
+done
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 air=$root/iso/airootfs
 tmp=$(mktemp -d)
-
-# Services started on the private bus (kactivitymanagerd, ksecretd, the desktop
-# portal) outlive it and this script. Stop everything on *this* bus, and only
-# that: the desktop's own services have another address in their environment.
-cleanup() {
-    local pid
-    for pid in $(pgrep -u "$EUID" .); do
-        [[ $pid != "$$" ]] || continue
-        if { tr '\0' '\n' <"/proc/$pid/environ"; } 2>/dev/null \
-            | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"; then
-            kill "$pid" 2>/dev/null
-        fi
-    done
-    rm -rf "$tmp"
-}
-trap cleanup EXIT
+trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT TERM
-
-command -v plasmawindowed >/dev/null || { echo "plasmawindowed not found" >&2; exit 2; }
 
 export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
 export XDG_DATA_DIRS=$air/usr/share:/usr/local/share:/usr/share
 export QML_IMPORT_PATH=$air/usr/lib/qt6/qml
 
 check() { # one widget; writes $tmp/<id>.result
-    local id=$1 log=$tmp/$1.log errors
+    local id=$1 log=$tmp/$1.log errors rc
     # its own config and data: the widgets run side by side
     export XDG_CONFIG_HOME=$tmp/$id/config XDG_DATA_HOME=$tmp/$id/data
     mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
     cp "$air/etc/xdg/kdeglobals" "$XDG_CONFIG_HOME/"
-    timeout -k 2 8 plasmawindowed "$id" >"$log" 2>&1
+    dbus-run-session -- bash "$root/scripts/check-shell.sh" --on-private-bus "$id" "$log" >"$tmp/$id.bus" 2>&1
+    rc=$?
     # QML errors carry the file:line of the offending .qml; tile failures are
     # logged by the quick-settings popup itself.
     errors=$(grep -E "(\.qml:[0-9]+|aedwen quicksettings: tile .* failed)" "$log" \
              | grep -vE "Injection of parameters into signal handlers is deprecated" | sort -u)
+    # 124 and 137: still running when the time was up, as it should be
+    if [[ $rc != 124 && $rc != 137 ]]; then
+        errors+=${errors:+$'\n'}"stopped by itself (exit code $rc): $(tail -n 1 "$log")"
+    fi
     if [[ -n $errors ]]; then
         { echo "FAIL $id"; sed 's/^/    /' <<<"$errors"; } >"$tmp/$id.result"
     else
