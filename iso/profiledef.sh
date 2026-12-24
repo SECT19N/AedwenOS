@@ -6,7 +6,7 @@
 
 iso_name="aedwenos"
 iso_label="AEDWEN_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="AedwenOS <https://example.invalid>"
+iso_publisher="AedwenOS <https://github.com/SECT19N/AedwenOS>"
 iso_application="AedwenOS Live/Install medium"
 # GIT_HASH/GIT_DIRTY (set by build.sh from the current commit) tie the ISO to
 # the exact source it was built from and keep same-day rebuilds from
@@ -47,10 +47,17 @@ file_permissions=(
   ["/usr/local/bin/aedwen-live-setup"]="0:0:755"
   ["/usr/local/bin/aedwen-live-setup-extras"]="0:0:755"
   ["/usr/local/bin/aedwen-install"]="0:0:755"
+  ["/usr/local/bin/aedwen-postinstall"]="0:0:755"
+  ["/usr/lib/dracut/modules.d/91aedwen-snapshot-overlay/module-setup.sh"]="0:0:755"
+  ["/usr/lib/dracut/modules.d/91aedwen-snapshot-overlay/snapshot-overlay.sh"]="0:0:755"
   ["/usr/local/bin/aedwen-dracut.sh"]="0:0:755"
   ["/usr/local/bin/aedwen-gpu-setup.sh"]="0:0:755"
   ["/usr/local/bin/aedwen-bootloader-setup.sh"]="0:0:755"
+  ["/usr/local/bin/aedwen-extras-apply.sh"]="0:0:755"
+  ["/usr/local/bin/aedwen-extras"]="0:0:755"
   ["/usr/local/bin/aedwen-calamares"]="0:0:755"
   ["/usr/local/bin/aedwen-cursors"]="0:0:755"
+  ["/usr/local/bin/aedwen-icons"]="0:0:755"
+  ["/usr/local/bin/aedwen-apps"]="0:0:755"
   ["/root/customize_airootfs.sh"]="0:0:755"
 )

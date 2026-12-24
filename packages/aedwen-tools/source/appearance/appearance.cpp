@@ -143,6 +143,7 @@ void AppearanceKcm::load()
     // telling this page
     m_theme = automatic ? QStringLiteral("auto") : scheme.contains(QLatin1String("Light")) ? QStringLiteral("light") : QStringLiteral("dark");
     m_contrast = a.readEntry("Contrast", QStringLiteral("standard"));
+    m_iconMode = a.readEntry("IconMode", QStringLiteral("themed"));
     m_bootHue = a.readEntry("BootHue", 295);
     m_adjusted = false;
     Q_EMIT stateChanged();
@@ -192,9 +193,9 @@ QVariantList AppearanceKcm::details() const
 {
     KConfig input(QStringLiteral("kcminputrc"));
     QString cursor = input.group(QStringLiteral("Mouse")).readEntry("cursorTheme", QStringLiteral("Aedwen"));
-    const QString icons = m_globals->group(QStringLiteral("Icons")).readEntry("Theme", QStringLiteral("breeze"));
-    const QStringList font = m_globals->group(QStringLiteral("General")).readEntry("font", QStringLiteral("Roboto,10")).split(QLatin1Char(','));
-    const QStringList fixed = m_globals->group(QStringLiteral("General")).readEntry("fixed", QStringLiteral("Roboto Mono,10")).split(QLatin1Char(','));
+    const QString icons = m_globals->group(QStringLiteral("Icons")).readEntry("Theme", QStringLiteral("Aedwen-Icons"));
+    const QStringList font = m_globals->group(QStringLiteral("General")).readEntry("font", QStringLiteral("IBM Plex Sans,10")).split(QLatin1Char(','));
+    const QStringList fixed = m_globals->group(QStringLiteral("General")).readEntry("fixed", QStringLiteral("IBM Plex Mono,10")).split(QLatin1Char(','));
     const QString sounds = m_globals->group(QStringLiteral("Sounds")).readEntry("Theme", QStringLiteral("ocean"));
     auto f = [](const QStringList &l) { return l.value(0) + QLatin1Char(' ') + l.value(1); };
     auto row = [](const QString &icon, const QString &t, const QString &v, const QString &module) {
@@ -337,11 +338,24 @@ void AppearanceKcm::apply()
     a.writeEntry("Hue", m_seed == QLatin1String("custom") ? m_hue : seedHue(), KConfig::Notify);
     a.writeEntry("Theme", m_theme, KConfig::Notify);
     a.writeEntry("Contrast", m_contrast, KConfig::Notify);
+    // an accent set before would override the new scheme's own colours
+    m_globals->group(QStringLiteral("General")).deleteEntry("AccentColor", KConfig::Notify);
     m_globals->sync();
 
     QProcess::startDetached(QStringLiteral("plasma-apply-colorscheme"), {isDark() ? dark : light});
+    // High contrast also swaps the shell's panel/popup frames for the opaque,
+    // outlined aedwen-hc theme (no blur); any other level uses the normal one.
+    if (QFileInfo::exists(QStringLiteral("/usr/share/plasma/desktoptheme/aedwen-hc")))
+        QProcess::startDetached(QStringLiteral("plasma-apply-desktoptheme"),
+                                {m_contrast == QLatin1String("high") ? QStringLiteral("aedwen-hc") : QStringLiteral("aedwen")});
     if (QFileInfo::exists(QStringLiteral("/usr/local/bin/aedwen-cursors")))
         QProcess::startDetached(QStringLiteral("/usr/local/bin/aedwen-cursors"), {QStringLiteral("--refresh")});
+    // the app icons follow the seed too (a no-op unless an Aedwen icon theme is in use)
+    if (QFileInfo::exists(QStringLiteral("/usr/local/bin/aedwen-icons")))
+        QProcess::startDetached(QStringLiteral("/usr/local/bin/aedwen-icons"), {QStringLiteral("--refresh")});
+    // and the colours Konsole and Kate keep for themselves
+    if (QFileInfo::exists(QStringLiteral("/usr/local/bin/aedwen-apps")))
+        QProcess::startDetached(QStringLiteral("/usr/local/bin/aedwen-apps"), {QStringLiteral("--refresh")});
 
     // the boot splash / Limine colours: only on an installed system (the
     // live ISO has no /boot/limine.conf), one helper at a time
@@ -458,6 +472,19 @@ void AppearanceKcm::setContrast(const QString &contrast)
         return;
     m_contrast = contrast;
     apply();
+}
+
+void AppearanceKcm::setIconMode(const QString &mode)
+{
+    if (mode == m_iconMode || (mode != QLatin1String("themed") && mode != QLatin1String("colour")))
+        return;
+    m_iconMode = mode;
+    m_globals->group(QStringLiteral("AedwenOS")).writeEntry("IconMode", mode, KConfig::Notify);
+    m_globals->sync();
+    // --mode also switches to the Aedwen icon theme if another one is in use
+    if (QFileInfo::exists(QStringLiteral("/usr/local/bin/aedwen-icons")))
+        QProcess::startDetached(QStringLiteral("/usr/local/bin/aedwen-icons"), {QStringLiteral("--mode"), mode});
+    Q_EMIT stateChanged();
 }
 
 void AppearanceKcm::openModule(const QString &module)

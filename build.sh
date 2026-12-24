@@ -67,7 +67,7 @@ command -v mcopy >/dev/null || { echo "install 'mtools' first (Limine boot menu 
 # --- preflight: fail fast on the things that otherwise surface as a cryptic
 # "target not found" or keyring error 20 minutes into the build. ---
 localrepo="$profile/localrepo"
-for pkg in $(grep -oE '^(calamares|ckbcomp|aedwen-qstyle)$' "$profile/packages.x86_64"); do
+for pkg in $(grep -oE '^(calamares|ckbcomp|aedwen-(qstyle|decoration|tools))$' "$profile/packages.x86_64"); do
     if ! compgen -G "$localrepo/${pkg}-[0-9]*.pkg.tar.zst" >/dev/null; then
         echo "error: $pkg is not staged in iso/localrepo/ -- run ./scripts/build-localrepo.sh (as your normal user) first" >&2
         exit 1
@@ -96,18 +96,28 @@ export GIT_DIRTY=""
 
 [[ "$FAST" == 1 ]] && echo "--fast: using low squashfs compression for a quicker build"
 
-# Ship the package list onto the ISO: aedwen-install pacstraps exactly this
-# set (up to the LIVE ONLY marker). Owned by the invoking user, not root.
+# Ship the package list onto the ISO: aedwen-postinstall removes what is below
+# its LIVE ONLY marker from an installed system. Owned by the invoking user, not root.
 install -Dm644 -o "${SUDO_UID:-0}" -g "${SUDO_GID:-0}" "$profile/packages.x86_64" \
     "$profile/airootfs/usr/share/aedwenos/packages.x86_64"
-# aedwen-cursors builds the accent/tonal cursor themes on the user's machine
+# aedwen-cursors, aedwen-icons and aedwen-apps build the accent/tonal cursor, icon and Konsole/Kate themes on the user's machine
 # with the same generator the static themes come from. The Appearance
 # settings (aedwen-tools) run the colour scheme, Plymouth and Limine
 # generators from here too, for a custom accent or contrast.
 install -Dm644 -o "${SUDO_UID:-0}" -g "${SUDO_GID:-0}" -t "$profile/airootfs/usr/lib/aedwen" \
-    "$here/scripts/generate-cursors.py" "$here/scripts/palette_lib.py" \
+    "$here/scripts/generate-cursors.py" "$here/scripts/generate-icons.py" \
+    "$here/scripts/generate-app-themes.py" "$here/scripts/generate-desktop-wallpaper.py" \
+    "$here/scripts/icon_glyphs.json" "$here/scripts/icon_symbolic_glyphs.json" "$here/scripts/palette_lib.py" \
     "$here/scripts/generate-colorscheme.py" "$here/scripts/generate-plymouth-assets.py" \
-    "$here/scripts/generate-limine-wallpaper.py" "$here/scripts/m3_shapes.py"
+    "$here/scripts/generate-limine-wallpaper.py" "$here/scripts/m3_shapes.py" \
+    "$here/scripts/generate-gtk-theme.py" "$here/scripts/hct.py"
+# the eagle mark the wallpaper generator draws (aedwen-apps)
+install -Dm644 -o "${SUDO_UID:-0}" -g "${SUDO_GID:-0}" \
+    "$profile/airootfs/etc/calamares/branding/aedwenos/logo.png" "$profile/airootfs/usr/lib/aedwen/eagle.png"
+
+# Python caches left by running the helpers from the checkout: git ignores
+# them, but mkarchiso would copy them onto the ISO (into /usr/local/bin).
+find "$profile/airootfs" -type d -name __pycache__ -prune -exec rm -rf -- {} +
 
 rm -rf "$work"
 mkdir -p "$work" "$out"

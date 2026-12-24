@@ -1,10 +1,10 @@
-// Quick-settings tile (Desktop design: QUICK SETTINGS). A 68 px row: filled
+// Quick-settings tile (Desktop design: QUICK SETTINGS). A 64 px row: filled
 // symbol, then name and detail line, then a chevron when the tile has a
 // details page. On = primary; off = surface-container-highest. Expressive
 // tiles morph to a full pill when on (20 px corners when off); baseline
 // tiles keep 20 px.
 //
-// Click toggles. Holding the tile for 480 ms (or right-click) asks for its
+// Click toggles; clicking the chevron opens the details. Holding the tile for 480 ms (or right-click) asks for its
 // details when `configurable`; the press shrinks it to 95 % meanwhile.
 // A tile whose service or hardware is missing stays in place, greyed out,
 // with `unavailableText` as its detail line.
@@ -12,6 +12,10 @@ import QtQuick
 
 Rectangle {
     id: root
+    activeFocusOnTab: true
+    Keys.onReturnPressed: if (usable) root.toggled()
+    Keys.onEnterPressed: if (usable) root.toggled()
+    Keys.onSpacePressed: if (usable) root.toggled()
     property string icon
     property string label
     property string detail
@@ -30,7 +34,7 @@ Rectangle {
     readonly property color fg: on ? Theme.primaryFg : Theme.fg
 
     implicitWidth: 160
-    implicitHeight: 68
+    implicitHeight: 64
     radius: on && Theme.expressive ? height / 2 : 20
     color: on ? Theme.primary : Theme.scHighest
     opacity: usable ? 1 : 0.38
@@ -114,7 +118,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         pressAndHoldInterval: 480
-        onPressed: mouse => longFired = false
+        onPressed: mouse => { longFired = false; root.focus = false }
         onPressAndHold: mouse => {
             if (mouse.button === Qt.LeftButton && root.configurable) {
                 longFired = true
@@ -131,4 +135,19 @@ Rectangle {
             }
         }
     }
+
+    // the chevron is its own target: it opens the details instead of toggling
+    MouseArea {
+        id: chevronArea
+        visible: chevron.visible
+        enabled: root.usable
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 48
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.configureRequested()
+    }
+    FocusRing {}
 }

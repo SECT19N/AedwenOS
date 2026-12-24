@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# AedwenOS: turn a fresh copy of the live image into an installed system.
+# Runs inside the target chroot, during the install, from both installers:
+#
+#   aedwen-postinstall system   after the copy, fstab, locale and users
+#   aedwen-postinstall finish   last, after the optional software
+#
+# Calamares calls it from shellprocess-postinstall.conf (its Extras step runs
+# between the two), the command-line installer from aedwen-install. Anything
+# both installs need belongs here, not in either of them, so that they cannot
+# drift apart. The last stage removes this script from the target.
+#
+# It is a script, not inline in the Calamares config, because shellprocess
+# expands $name in its commands itself and fails the install on any name it
+# doesn't know, shell variables included.
+set -euo pipefail
+
+PKGLIST=/usr/share/aedwenos/packages.x86_64
+HOOKS=/usr/share/aedwen/pacman-hooks
+
+UNITS=(
+    NetworkManager.service sddm.service systemd-timesyncd.service firewalld.service
+    snapper-timeline.timer snapper-cleanup.timer
+    # bluez/cups ship disabled: without these the Bluetooth applet and
+    # print-manager have no daemon to talk to
+    bluetooth.service cups.socket
+    # weekly TRIM for SSDs (no-op on disks without discard support)
+    fstrim.timer
+    # kills the biggest app when RAM and swap run out, instead of the desktop
+    # freezing in swap (see /etc/default/earlyoom)
+    earlyoom.service
+)
+
+say() { echo ":: aedwen-postinstall: $*"; }
+
+# Remove the packages below the LIVE ONLY marker of iso/packages.x86_64 (build.sh
+# ships the list on the ISO). Some depend on others (mkinitcpio-archiso needs
+# mkinitcpio), so go round until a pass removes nothing. One that is still
+# needed by something on the system stays: not an error.
+remove_live_packages() {
+    [[ -r $PKGLIST ]] || { echo "error: $PKGLIST missing -- ISO was not built with build.sh" >&2; return 1; }
+    local p progress=1 left=()
+    mapfile -t left < <(sed '1,/^## -* LIVE ONLY$/d' "$PKGLIST" | grep -vE '^[[:space:]]*(#|$)')
+    while (( progress )); do
+        progress=0
+        for p in "${left[@]}"; do
+            pacman -Qq "$p" &>/dev/null || continue
+            if pacman -Rns --noconfirm "$p" >/dev/null 2>&1; then progress=1; fi
+        done
+    done
+    for p in "${left[@]}"; do
+        if pacman -Qq "$p" &>/dev/null; then say "kept $p (still needed)"; fi
+    done
+}
+
+# The copy is of the live image as it is. Left in place these would give the
+# installed system passwordless sudo, root autologin on tty1, SDDM autologin
+# as "aedwen", and re-run aedwen-live-setup on first boot (creating a
+# passwordless "aedwen" wheel user and deleting root's password).
+strip_live_session() {
+    rm -f /etc/sudoers.d/10-live
+    rm -rf /etc/systemd/system/getty@tty1.service.d
+    rm -f /etc/systemd/system/multi-user.target.wants/aedwen-live-setup.service \
+          /etc/systemd/system/graphical.target.wants/aedwen-live-setup-extras.service \
+          /etc/systemd/system/aedwen-live-setup.service \
+          /etc/systemd/system/aedwen-live-setup-extras.service \
+          /usr/local/bin/aedwen-live-setup \
+          /usr/local/bin/aedwen-live-setup-extras \
+          /var/lib/aedwen-live-setup.done
+    rm -f /usr/local/bin/aedwen-install /usr/local/bin/aedwen-calamares \
+          /usr/share/applications/aedwen-install.desktop \
+          /etc/skel/Desktop/aedwen-install.desktop \
+          /etc/motd
+    # the user already exists: /etc/skel, shortcut included, is in the new home
+    rm -f /home/*/Desktop/aedwen-install.desktop /root/Desktop/aedwen-install.desktop
+    rm -rf /etc/calamares /usr/share/aedwenos
+    rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.d/linux-zen.preset
+    # keep the Wayland session, login screen theme and cursor; drop the autologin
+    printf '[General]\nDisplayServer=wayland\n\n[Theme]\nCurrent=aedwen\nCursorTheme=Aedwen\n' \
+        >/etc/sddm.conf.d/10-aedwen.conf
+}
+
+# /etc/pacman.d/gnupg holds a random per-machine master key, made when the ISO
+# was built. Kept, every installation would share it. The distribution keys
+# come back from the keyring packages on disk, no network needed.
+reset_keyring() {
+    rm -rf /etc/pacman.d/gnupg
+    pacman-key --init
+    # keyring name = file stem under /usr/share/pacman/keyrings/ ("chaotic.gpg")
+    pacman-key --populate archlinux chaotic
+}
+
+# @snapshots / .snapshots is its own subvolume already, which `snapper
+# create-config` would trip over, so ship the config directly (the documented
+# way for an existing layout). snapper's own default-config, with
+# TIMELINE_LIMIT_WEEKLY raised from 0 to keep some weekly snapshots too.
+setup_snapshots() {
+    install -Dm644 /dev/stdin /etc/snapper/configs/root <<'EOF'
+SUBVOLUME="/"
+FSTYPE="btrfs"
+QGROUP=""
+SPACE_LIMIT="0.5"
+FREE_LIMIT="0.2"
+UNIQUE_NUMBERS="yes"
+ALLOW_USERS=""
+ALLOW_GROUPS=""
+SYNC_ACL="no"
+BACKGROUND_COMPARISON="yes"
+NUMBER_CLEANUP="yes"
+NUMBER_MIN_AGE="3600"
+NUMBER_LIMIT="50"
+NUMBER_LIMIT_IMPORTANT="10"
+TIMELINE_CREATE="yes"
+TIMELINE_CLEANUP="yes"
+TIMELINE_MIN_AGE="3600"
+TIMELINE_LIMIT_HOURLY="10"
+TIMELINE_LIMIT_DAILY="10"
+TIMELINE_LIMIT_WEEKLY="4"
+TIMELINE_LIMIT_MONTHLY="10"
+TIMELINE_LIMIT_QUARTERLY="0"
+TIMELINE_LIMIT_YEARLY="10"
+EMPTY_PRE_POST_CLEANUP="yes"
+EMPTY_PRE_POST_MIN_AGE="3600"
+EOF
+    install -Dm644 /dev/stdin /etc/conf.d/snapper <<<'SNAPPER_CONFIGS="root"'
+    chmod 750 /.snapshots
+
+    # limine-snapper-sync: name the menu entry aedwen-bootloader-setup.sh
+    # writes, and don't list the fallback entry again under every snapshot.
+    # Every snapshot with its own kernel or initramfs keeps a copy in /boot; the
+    # oldest go once LIMIT_USAGE_PERCENT is reached. Leave 1.5 images free, or
+    # the next kernel update has no room to write its initramfs.
+    local conf=/etc/limine-snapper-sync.conf image size limit
+    if [[ -f $conf ]]; then
+        image=$(stat -c %s /boot/initramfs-*.img | sort -n | tail -n1)
+        size=$(df -B1 --output=size /boot | tail -n1)
+        limit=$(( 100 - (150 * image + size - 1) / size ))
+        (( limit <= 85 )) || limit=85
+        (( limit >= 1 )) || limit=1
+        sed -i -e 's/^#\?TARGET_OS_NAME=.*/TARGET_OS_NAME="AedwenOS"/' \
+               -e "s/^#\?LIMIT_USAGE_PERCENT=.*/LIMIT_USAGE_PERCENT=$limit/" \
+               -e 's/^#\?EXCLUDE_SNAPSHOT_ENTRIES=.*/EXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*, *fallback"/' "$conf"
+    else
+        echo "warning: $conf missing, snapshot boot entries not configured" >&2
+    fi
+}
+
+stage_system() {
+    say "removing live-only packages"
+    remove_live_packages
+    strip_live_session
+
+    say "pacman keyring and hooks"
+    reset_keyring
+    install -Dm644 -t /etc/pacman.d/hooks "$HOOKS"/*.hook
+
+    # Before the initramfs: a detected nvidia adds its early-KMS drop-in
+    # (/etc/dracut.conf.d/nvidia.conf).
+    say "graphics driver"
+    /usr/local/bin/aedwen-gpu-setup.sh
+    say "initramfs"
+    /usr/local/bin/aedwen-dracut.sh all
+
+    say "bootloader"
+    install -Dm644 /usr/share/limine/BOOTX64.EFI /boot/EFI/BOOT/BOOTX64.EFI
+    install -Dm644 /usr/share/limine/aedwen-wallpaper.png /boot/limine-wallpaper.png
+    /usr/local/bin/aedwen-bootloader-setup.sh
+
+    say "snapshots, firewall, services"
+    setup_snapshots
+    # No daemon runs in this chroot, so the offline editor rather than
+    # firewall-cmd. This only opens the port; sshd itself is not enabled.
+    firewall-offline-cmd --zone=public --add-service=ssh
+    systemctl enable "${UNITS[@]}"
+}
+
+stage_finish() {
+    # The launcher's application grid reads the AppStream cache; have it warm
+    # for the first boot (97-appstream-refresh.hook keeps it fresh).
+    appstreamcli refresh-cache --force || true
+
+    # pacman-key leaves gpg-agent/dirmngr running in this chroot. They hold
+    # files open under the target, and unmounting it then fails right after
+    # the install actually finished.
+    gpgconf --homedir /etc/pacman.d/gnupg --kill all || true
+    pkill -TERM -f '(gpg-agent|dirmngr|keyboxd).*pacman[.]d/gnupg' || true
+
+    rm -f /usr/local/bin/aedwen-bootloader-setup.sh /usr/local/bin/aedwen-extras-apply.sh \
+          /usr/local/bin/aedwen-postinstall
+}
+
+case "${1:-}" in
+system) stage_system ;;
+finish) stage_finish ;;
+*) echo "usage: aedwen-postinstall system|finish" >&2; exit 2 ;;
+esac

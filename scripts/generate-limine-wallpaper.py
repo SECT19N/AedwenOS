@@ -3,23 +3,19 @@
 Generate the AedwenOS Limine boot menu: the wallpaper and the global
 limine.conf options (System Surfaces design, "Bootloader · Limine").
 
-The design draws a dark backdrop with a rounded card (72 % x 88 %, 1 px
-inner border). At the top of the card sit the eagle and "AedwenOS" in the
-primary colour, then a divider. Below are the entries, with the selected
-one filled in primary, and "Booting in 3" centred at the bottom.
+The eagle and "AedwenOS" in the primary colour, and below them a rounded card
+with the menu. The background is the boot splash's (the palette's `surface`),
+so going from the menu to the splash changes nothing but the content.
 
 Limine can only print fixed-width text, so the picture is split:
 
-- In the wallpaper (1920x1080, stretched): the backdrop, the card, its
-  border, the eagle, the "AedwenOS" wordmark (Roboto Mono SemiBold) and the
-  divider.
-- Drawn by Limine, inside the card: the entries, centred; the entry
-  comment; and the countdown, centred near the bottom of the card.
-  `term_margin` keeps the terminal inside the card.
+- In the wallpaper (1920x1080, stretched): the background, the eagle, the
+  "AedwenOS" wordmark (IBM Plex Mono Bold), the card and its border.
+- Drawn by Limine, inside the card: the entries, the entry comment and the
+  countdown. A long list of snapshots scrolls there.
 
-Colours come from the design's values at its hues. The card, border and
-text use the design's lightness and chroma at the seed hue, so another
-accent gives the same card, tinted.
+All colours are roles of the dark Expressive palette (palette_lib.py) at the
+seed hue, the ones the desktop uses.
 
 - `term_foreground` is the primary colour. Limine highlights the selected
   entry in reverse video, so the selected entry becomes a primary bar with
@@ -40,9 +36,9 @@ Usage:
                                          [--out PNG] [--conf FILE]
                                          [--eagle PNG]
 
-Requires python-cairo, and Roboto Mono for the wordmark (ttf-roboto-mono;
-the design's font, which cairo falls back from to any monospace). The AedwenOS
-appearance tool runs this as root, with --hue, to recolour the menu.
+Requires python-cairo, and IBM Plex Mono for the wordmark (ttf-ibm-plex; cairo
+silently falls back to another font without it). The AedwenOS appearance tool
+runs this as root, with --hue, to recolour the menu.
 """
 
 import argparse
@@ -53,23 +49,25 @@ import sys
 import cairo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from palette_lib import DEFAULT_SEED, SEEDS, o, palette  # noqa: E402
+from palette_lib import DEFAULT_SEED, SEEDS, palette  # noqa: E402
 
 W, H = 1920, 1080
-# design card: 72 % x 88 % of the screen, 16 px radius at the design's
-# ~640 px preview width (x3 here)
-CARD_W, CARD_H = round(W * 0.72), round(H * 0.88)
-RADIUS = 44
-# Limine's terminal starts this far in from every screen edge. Text is
-# centred inside it, and the countdown sits two rows from its bottom. 96
-# keeps both inside the card from 768 px tall screens up (the card's
-# top/bottom margin is 6 % of the height when stretched).
+# Limine's terminal starts this far in from every screen edge, whatever the
+# resolution. Don't go above 100: Limine 12 drops to its plain text menu when
+# fewer than 16 rows (32 px each at this font scale) fit, and a 720 px high
+# screen has just enough at 96.
 TERM_MARGIN = 96
-# header, in wallpaper pixels from the card's top edge
-HEADER_Y = 64
-EAGLE = 44
-WORDMARK_PX = 34
-DIVIDER_Y = 140
+# The card holds the menu, which starts a few rows below the terminal's top,
+# and the countdown two rows from its bottom -- also when a smaller or larger
+# screen stretches this picture but not the margin. 1200 px is 66 characters;
+# entry comments should stay shorter than that.
+CARD_W, CARD_H = 1200, 840
+CARD_Y = 164
+RADIUS = 44
+# header, centred between the top of the screen and the card
+HEADER_Y = 88
+EAGLE = 56
+WORDMARK_PX = 40
 
 
 def rgb(hex_color, alpha=1.0):
@@ -78,17 +76,15 @@ def rgb(hex_color, alpha=1.0):
 
 
 def colours(H_):
-    """The design's Limine colours at hue H_. For violet these are exactly
-    the design's #16141d / #2a2633 / #e6e1ee / #a8a2b4; the backdrop
-    stays the design's neutral #0b0c0f."""
+    """The menu's colours at hue H_, as roles of the desktop's dark palette."""
+    p = palette(H_, dark=True, expressive=True)
     return {
-        "backdrop": "#0b0c0f",
-        "card": o(0.1979, 0.0181, H_),
-        "border": o(0.2786, 0.0242, H_ + 4),
-        "text": o(0.9175, 0.0182, H_ + 8),
-        "dim": o(0.723, 0.0266, H_ + 6),
-        "primary": palette(H_, dark=True, expressive=True)["primary"],
-        "on-primary": palette(H_, dark=True, expressive=True)["on-primary"],
+        "backdrop": p["surface"],
+        "card": p["sc"],
+        "border": p["outline-v"],
+        "text": p["on-s"],
+        "dim": p["on-sv"],
+        "primary": p["primary"],
     }
 
 
@@ -107,7 +103,7 @@ def draw(path, c, eagle_png):
     ctx.set_source_rgba(*rgb(c["backdrop"]))
     ctx.paint()
 
-    x, y = (W - CARD_W) / 2, (H - CARD_H) / 2
+    x, y = (W - CARD_W) / 2, CARD_Y
     rounded_rect(ctx, x, y, CARD_W, CARD_H, RADIUS)
     ctx.set_source_rgba(*rgb(c["card"]))
     ctx.fill()
@@ -117,15 +113,15 @@ def draw(path, c, eagle_png):
     ctx.set_source_rgba(*rgb(c["border"]))
     ctx.stroke()
 
-    # header: eagle + wordmark, centred together
-    ctx.select_font_face("Roboto Mono", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    # header above the card: eagle + wordmark, centred together
+    ctx.select_font_face("IBM Plex Mono", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     ctx.set_font_size(WORDMARK_PX)
     word = "AedwenOS"
     ext = ctx.text_extents(word)
-    gap = 14
+    gap = 16
     total = EAGLE + gap + ext.x_advance
     hx = (W - total) / 2
-    cy = y + HEADER_Y
+    cy = HEADER_Y
     if eagle_png and os.path.exists(eagle_png):
         mask = cairo.ImageSurface.create_from_png(eagle_png)
         s = EAGLE / max(mask.get_width(), mask.get_height())
@@ -141,11 +137,6 @@ def draw(path, c, eagle_png):
     ctx.set_source_rgba(*rgb(c["primary"]))
     ctx.move_to(hx + EAGLE + gap, cy - (ext.y_bearing + ext.height / 2))
     ctx.show_text(word)
-
-    # divider across the card (design: 1 px, border colour)
-    ctx.set_source_rgba(*rgb(c["border"]))
-    ctx.rectangle(x + 1.5, y + DIVIDER_Y, CARD_W - 3, 1.5)
-    ctx.fill()
 
     tmp = path + ".tmp"
     surface.write_to_png(tmp)

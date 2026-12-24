@@ -18,7 +18,7 @@ for (var j = 0; j < desktopsArray.length; j++) {
 // ---- top bar --------------------------------------------------------------
 var topBar = new Panel;
 topBar.location = "top";
-topBar.height = 44;
+topBar.height = 32;
 topBar.floating = true;
 topBar.opacity = "translucent";
 
@@ -58,7 +58,7 @@ topBar.addWidget("org.aedwen.notifications");
 // ---- dock -----------------------------------------------------------------
 var dock = new Panel;
 dock.location = "bottom";
-dock.height = 66;
+dock.height = 54;
 dock.floating = true;
 dock.alignment = "center";
 dock.lengthMode = "fit";
@@ -71,8 +71,12 @@ dockApps.currentConfigGroup = ["General"];
 dockApps.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:zen.desktop",
+    "applications:zen-browser.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:org.kde.kate.desktop",
+    "applications:org.kde.gwenview.desktop",
+    "applications:org.kde.spectacle.desktop",
+    "applications:org.kde.kcalc.desktop",
     "applications:octopi.desktop",
     "applications:systemsettings.desktop",
 ]);

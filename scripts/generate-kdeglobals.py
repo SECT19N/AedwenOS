@@ -56,16 +56,20 @@ def build_kdeglobals(seed, dark, expressive):
     cp.optionxform = str  # preserve KDE's CamelCase keys
     cp.read_string(base_text)
 
+    # Plasma takes an AccentColor here for the user's own choice: it would keep
+    # it when another scheme is applied, and mix it into that scheme's colours.
+    cp.remove_option("General", "AccentColor")
+
     # Extra keys layered on top of the generated colour/WM/effects sections.
-    cp.set("General", "font", "Roboto,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
-    cp.set("General", "menuFont", "Roboto,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
-    cp.set("General", "toolBarFont", "Roboto,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
-    cp.set("General", "fixed", "Roboto Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
+    cp.set("General", "font", "IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
+    cp.set("General", "menuFont", "IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
+    cp.set("General", "toolBarFont", "IBM Plex Sans,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
+    cp.set("General", "fixed", "IBM Plex Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
     # Window titles (Aurorae title bars, scripts/generate-aurorae-theme.py):
     # design 14 px semibold = 10.5 pt at 96 dpi, weight 600.
     if not cp.has_section("WM"):
         cp.add_section("WM")
-    cp.set("WM", "activeFont", "Roboto,10.5,-1,5,600,0,0,0,0,0,0,0,0,0,0,1")
+    cp.set("WM", "activeFont", "IBM Plex Sans,10.5,-1,5,600,0,0,0,0,0,0,0,0,0,0,1")
 
     cp.set("KDE", "LookAndFeelPackage", "org.kde.aedwen.desktop" if dark else "org.kde.aedwen.light.desktop")
     # The pair the Quick Settings "Dark mode" tile (KDE's DarkModeControl)
@@ -78,7 +82,7 @@ def build_kdeglobals(seed, dark, expressive):
     cp.set("KDE", "widgetStyle", "Aedwen")
 
     cp.add_section("Icons")
-    cp.set("Icons", "Theme", "breeze-dark")
+    cp.set("Icons", "Theme", "Aedwen-Icons")
 
     # System sounds (scripts/generate-sounds.py). KNotifications reads the
     # theme from here; without it KDE falls back to Ocean.

@@ -52,6 +52,23 @@ QtObject {
     }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function luma(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+    // WCAG relative luminance and contrast ratio of two colours
+    function lin(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+    function relLuma(c) { return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b) }
+    function ratio(a, b) {
+        const x = relLuma(a), y = relLuma(b)
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    }
+    // `text` if it reads on `bg` (4.5:1), else whichever of the scheme's two
+    // extremes (fg, surface) reads better. The "on-container" colours below
+    // are mixed rather than taken from the palette, and the high-contrast
+    // roles flip a container's polarity, which would leave a mixed colour on
+    // a same-tone fill. scripts/check-contrast.py mirrors this.
+    function readable(text, bg) {
+        if (ratio(text, bg) >= 4.5)
+            return text
+        return ratio(fg, bg) >= ratio(surface, bg) ? fg : surface
+    }
     function sameHue(a, b) {
         const d = Math.abs(a.hsvHue - b.hsvHue)
         return a.hsvSaturation > 0.15 && Math.min(d, 1 - d) < 0.08
@@ -75,20 +92,27 @@ QtObject {
     readonly property color err: _view.Kirigami.Theme.negativeTextColor
 
     readonly property bool dark: luma(surface) < 0.5
-    readonly property color pcFg: mix(primary, fg, 0.65)
-    readonly property color secCFg: mix(fg, primary, 0.12)
-    readonly property color terCFg: mix(fg, terC, 0.15)
+    readonly property color pcFg: readable(mix(primary, fg, 0.65), pc)
+    readonly property color secCFg: readable(mix(fg, primary, 0.12), secC)
+    readonly property color terCFg: readable(mix(fg, terC, 0.15), terC)
     readonly property color errC: mix(surface, err, dark ? 0.35 : 0.25)
-    readonly property color errCFg: mix(fg, err, 0.25)
-    readonly property color outline: mix(fg, surface, 0.45)
-    readonly property color outlineV: mix(fg, surface, 0.78)
+    readonly property color errCFg: readable(mix(fg, err, 0.25), errC)
+    // High contrast (Appearance > Contrast = High): full-strength outlines,
+    // 2px borders, solid hover/press fills, no translucency, heavier text.
+    readonly property bool highContrast: _config && _config.contrast === "high"
+    readonly property int outlineW: highContrast ? 2 : 1
+    readonly property color outline: highContrast ? fg : mix(fg, surface, 0.45)
+    readonly property color outlineV: highContrast ? fg : mix(fg, surface, 0.78)
     // 8% on-surface state layer (hover) and 12% (pressed)
     readonly property color state: alpha(fg, 0.08)
     readonly property color statePressed: alpha(fg, 0.12)
+    // StateLayer opacities; high contrast uses solid fills instead
+    readonly property real hoverOpacity: highContrast ? 0.24 : 0.08
+    readonly property real pressOpacity: highContrast ? 0.4 : 0.12
 
     // Panel / popup fill for the "light acrylic" look: the Plasma theme
     // blurs what's behind, this keeps it mostly opaque.
-    readonly property real acrylic: 0.86
+    readonly property real acrylic: highContrast ? 1.0 : 0.86
 
     // --- variant -------------------------------------------------------------
     // "expressive" (shipped default) or "baseline" (plain Material 3), from
@@ -135,7 +159,7 @@ QtObject {
     readonly property color scrim: dark ? Qt.rgba(0, 0, 0, 0.36) : Qt.rgba(20 / 255, 20 / 255, 30 / 255, 0.28)
 
     // --- spacing / sizes -----------------------------------------------------
-    readonly property int controlShell: 40    // controls in the shell
+    readonly property int controlShell: 36    // controls in the shell
     readonly property int controlApp: 36      // controls inside apps
     readonly property int gap: 8
 
@@ -153,7 +177,9 @@ QtObject {
 
     // --- type ----------------------------------------------------------------
     readonly property string font: Kirigami.Theme.defaultFont.family
-    readonly property string mono: "Roboto Mono"
+    // +100 weight in high contrast (Font.Normal -> Medium, Medium -> DemiBold ...)
+    function weight(w) { return highContrast ? Math.min(900, w + 100) : w }
+    readonly property string mono: "IBM Plex Mono"
     property FontLoader _symbols: FontLoader { source: Qt.resolvedUrl("fonts/MaterialSymbolsRounded.ttf") }
     readonly property string symbols: _symbols.name
 

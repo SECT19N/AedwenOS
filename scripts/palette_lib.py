@@ -9,6 +9,11 @@ seed/colour logic from.
 
 import math
 
+# Bump when any generator's output changes. The per-user rebuild helpers
+# (aedwen-apps, -icons, -cursors) put it in their stamp, so after an update they
+# redraw the files they keep in ~/.local/share and ~/.config.
+GENERATOR_VERSION = 6
+
 SEEDS = {"blue": 250, "violet": 295, "teal": 185, "green": 145, "amber": 70, "rose": 10}
 SEED_HEX = {
     "blue": "#4d7fdc",
@@ -74,6 +79,32 @@ def seed_hex_for(hex_color):
         if min(abs(h - sh), 360 - abs(h - sh)) <= 10:
             return SEED_HEX[name]
     return oklch_to_srgb_hex(0.6, 0.15, h)
+
+
+def desktop_seed(kread):
+    """The seed of the look a KDE desktop has now; kread(file, group, key) reads
+    its settings. An accent the user set in KDE's own Colors page wins.
+    Otherwise it is the active colour scheme's: kdeglobals has no AccentColor
+    then, since Plasma would tint every scheme with it (generate-kdeglobals.py)."""
+    import os
+
+    rgb = kread("kdeglobals", "General", "AccentColor")
+    if not rgb:
+        dirs = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+        dirs += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+        name = kread("kdeglobals", "General", "ColorScheme")
+        for d in dirs:
+            try:
+                with open(os.path.join(d, "color-schemes", name + ".colors")) as f:
+                    rgb = next((l.split("=", 1)[1] for l in f if l.startswith("AccentColor=")), "")
+                break
+            except OSError:
+                continue
+    try:
+        r, g, b = (int(v) for v in rgb.split(",")[:3])
+    except ValueError:
+        return SEED_HEX[DEFAULT_SEED]
+    return seed_hex_for(f"#{r:02x}{g:02x}{b:02x}")
 
 
 def palette(H, dark, expressive):
@@ -165,8 +196,83 @@ def palette_contrast(H, dark, expressive, contrast="standard"):
     if contrast == "standard":
         return p
     hc = _hc(H, dark)
-    t = 1.0 if contrast == "high" else 0.5
-    return {k: (_mix(v, hc[k], t) if k in hc else v) for k, v in p.items()}
+    if contrast == "high":
+        return {k: hc.get(k, v) for k, v in p.items()}
+    # medium: halfway between the two. The high-contrast containers flip
+    # polarity (a dark container becomes a light one), so mixing a fill and
+    # its on-colour independently would make them cross over and meet. Keep
+    # the standard container fills and move only their text halfway to
+    # the extreme (white on dark, black on light).
+    keep_fill = {"pc", "sec-c"}
+    extreme = hc["on-s"]
+    mixed = {k: (_mix(v, hc[k], 0.5) if k in hc and k not in keep_fill else v) for k, v in p.items()}
+    mixed["on-pc"] = _mix(p["on-pc"], extreme, 0.5)
+    mixed["on-sec-c"] = _mix(p["on-sec-c"], extreme, 0.5)
+    return mixed
+
+
+def mix_hex(a, b, t):
+    """a + (b - a) * t per channel, the same as Theme.qml's mix()."""
+    return _mix(a, b, t)
+
+
+# Minimum contrast for text the shell derives (WCAG AA).
+READABLE_MIN = 4.5
+
+
+def readable_on(text, bg, fg, surface):
+    """Theme.qml's readable(): `text` if it reads on `bg`, otherwise whichever
+    of the scheme's two extremes (foreground, surface) reads better. Derived
+    "on-container" colours need this because the high-contrast roles flip a
+    container's polarity, which leaves a mixed colour on a same-tone fill."""
+    if contrast_ratio(text, bg) >= READABLE_MIN:
+        return text
+    return fg if contrast_ratio(fg, bg) >= contrast_ratio(surface, bg) else surface
+
+
+# --- Material 3 tonal palette (HCT) -------------------------------------------
+# palette() above is the AedwenOS design's own palette: OKLCH values chosen by
+# hand (deeper darks than Material). m3_palette() is Material 3's own: every
+# role is a fixed tone (CIE L*) of a tonal palette built from a seed colour,
+# which is what lets any seed (a wallpaper, album art) give a palette whose
+# contrast is known in advance: contrast depends on tone alone, never on hue.
+# Tone targets are the Material 3 spec's; chroma is the Tonal Spot scheme's.
+_M3_TONES = {
+    # role: (dark tone, light tone, palette)   palettes: a1 primary, a2 secondary,
+    # a3 tertiary, n1 neutral, n2 neutral variant, e error
+    "surface": (6, 98, "n1"), "dim": (6, 87, "n1"), "bright": (24, 98, "n1"),
+    "sc-lowest": (4, 100, "n1"), "sc-low": (10, 96, "n1"), "sc": (12, 94, "n1"),
+    "sc-high": (17, 92, "n1"), "sc-highest": (22, 90, "n1"),
+    "on-s": (90, 10, "n1"), "on-sv": (80, 30, "n2"),
+    "outline": (60, 50, "n2"), "outline-v": (30, 80, "n2"),
+    "primary": (80, 40, "a1"), "on-primary": (20, 100, "a1"),
+    "pc": (30, 90, "a1"), "on-pc": (90, 10, "a1"),
+    "secondary": (80, 40, "a2"), "on-secondary": (20, 100, "a2"),
+    "sec-c": (30, 90, "a2"), "on-sec-c": (90, 10, "a2"),
+    "tertiary": (80, 40, "a3"), "on-tertiary": (20, 100, "a3"),
+    "ter-c": (30, 90, "a3"), "on-ter-c": (90, 10, "a3"),
+    "err": (80, 40, "e"), "on-err": (20, 100, "e"),
+    "err-c": (30, 90, "e"), "on-err-c": (90, 10, "e"),
+    "inverse-s": (90, 20, "n1"), "inverse-on-s": (20, 95, "n1"),
+    "inverse-primary": (40, 80, "a1"),
+}
+
+
+def m3_palette(seed_hex, dark):
+    """Material 3 Tonal Spot roles for a seed colour, as "#rrggbb", under the
+    AedwenOS role names plus the ones palette() does not have (secondary,
+    tertiary, on-err, sc-lowest, dim, bright, inverse-*, tint)."""
+    from hct import from_hex, to_hex
+
+    hue = from_hex(seed_hex)[0]
+    pal = {"a1": (hue, 36), "a2": (hue, 16), "a3": (hue + 60, 24),
+           "n1": (hue, 6), "n2": (hue, 8), "e": (25, 84)}
+    out = {}
+    for role, (td, tl, which) in _M3_TONES.items():
+        h, c = pal[which]
+        out[role] = to_hex(h, c, td if dark else tl)
+    out["tint"] = out["primary"]
+    return out
 
 
 def hex_to_rgb_csv(hex_color):
@@ -202,3 +308,17 @@ def shapes(variant):
 DEFAULT_SEED = "violet"
 DEFAULT_DARK = True
 DEFAULT_EXPRESSIVE = True
+
+
+def luminance(hex_color):
+    """WCAG relative luminance of a "#rrggbb" colour."""
+    h = hex_color.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def contrast_ratio(a, b):
+    """WCAG contrast ratio between two "#rrggbb" colours (1..21)."""
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)

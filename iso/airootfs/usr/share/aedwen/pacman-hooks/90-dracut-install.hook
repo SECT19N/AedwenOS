@@ -1,0 +1,29 @@
+# Installed to /etc/pacman.d/hooks by aedwen-postinstall.
+# A new kernel rebuilds that kernel's image. The other triggers are things the
+# image contains a copy of: a DKMS driver (an nvidia update without a kernel
+# update would otherwise leave the old module in the image, next to the new
+# userspace), dracut itself, systemd, the boot splash and CPU microcode. For
+# those aedwen-dracut.sh rebuilds every kernel's image, once.
+# 90: after 70-dkms-install.hook, which builds the DKMS modules.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/pkgbase
+Target = usr/src/*/dkms.conf
+
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = dracut
+Target = systemd
+Target = plymouth
+Target = intel-ucode
+Target = amd-ucode
+
+[Action]
+Description = Regenerating dracut initramfs...
+When = PostTransaction
+Exec = /usr/local/bin/aedwen-dracut.sh install
+NeedsTargets

@@ -1,0 +1,12 @@
+# Installed to /etc/pacman.d/hooks by aedwen-postinstall.
+# Kernel and initramfs paths are static, so only Limine itself needs this.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = limine
+
+[Action]
+Description = Deploying Limine to the EFI system partition...
+When = PostTransaction
+Exec = /usr/bin/install -Dm644 /usr/share/limine/BOOTX64.EFI /boot/EFI/BOOT/BOOTX64.EFI
