@@ -6,7 +6,18 @@
 #   sudo aedwen-install /dev/sdX
 #
 # Settings come from the environment, e.g.
-#   sudo USERNAME=ana TIMEZONE=Europe/Lisbon aedwen-install /dev/sdX
+#   sudo USERNAME=ana TIMEZONE=Europe/Lisbon LOCALE=pt_PT.UTF-8 KEYMAP=pt-latin1 \
+#        aedwen-install /dev/sdX
+#
+#   LOCALE      language (a name from /etc/locale.gen)
+#   FORMATS     dates, numbers and currency, if not the language's
+#   KEYMAP      console keymap; the desktop gets the matching layout
+#   XKBLAYOUT, XKBVARIANT, XKBOPTIONS
+#               desktop layout, for one that has no console keymap. Sorani
+#               Kurdish, with us next to it and Alt+Shift to switch:
+#               XKBLAYOUT=us,iq XKBVARIANT=,ku_ara FORMATS=ckb_IQ
+#
+# With no keyboard setting it keeps the live session's.
 #
 # Disk layout:  GPT  ->  2 GiB FAT32 EFI system partition (/boot)  +  Btrfs root
 #
@@ -21,7 +32,11 @@ TARGET_HOSTNAME="${TARGET_HOSTNAME:-aedwenos}"
 USERNAME="${USERNAME:-aedwen}"
 TIMEZONE="${TIMEZONE:-UTC}"
 LOCALE="${LOCALE:-en_US.UTF-8}"
-KEYMAP="${KEYMAP:-us}"
+FORMATS="${FORMATS:-$LOCALE}"
+KEYMAP="${KEYMAP:-}"
+XKBLAYOUT="${XKBLAYOUT:-}"
+XKBVARIANT="${XKBVARIANT:-}"
+XKBOPTIONS="${XKBOPTIONS:-}"
 
 # The pristine image archiso mounts, not the running session: nothing changed
 # at run time (live user, empty passwords, ...) is copied.
@@ -30,14 +45,35 @@ IMAGE=/run/archiso/airootfs
 die() { echo "error: $*" >&2; exit 1; }
 step() { echo; echo "==> $*"; }
 
+# The line of a locale.gen for a locale, enabled or not
+has_locale() { awk -v l="$1" '{ sub(/^#[ \t]*/, "") } $1 == l && $2 == "UTF-8" { ok = 1 } END { exit !ok }' "$2"; }
+enable_locale() {
+    awk -v l="$1" '{ t = $0; sub(/^#[ \t]*/, "", t); n = split(t, f, " ") }
+                   n == 2 && f[1] == l && f[2] == "UTF-8" { print t; next } { print }' "$2" >"$2.new"
+    cat "$2.new" >"$2"; rm "$2.new"
+}
+
 [[ $EUID -eq 0 ]] || die "run as root"
 [[ -b "$DISK" ]] || die "usage: aedwen-install /dev/sdX"
 [[ $(lsblk -dno TYPE "$DISK") == disk ]] || die "$DISK is not a whole disk"
 [[ -d $IMAGE/usr ]] || die "$IMAGE missing -- run this from the AedwenOS live medium"
 [[ -d /sys/firmware/efi ]] || die "not booted in UEFI mode, which AedwenOS needs"
 [[ -f $IMAGE/usr/share/zoneinfo/$TIMEZONE ]] || die "unknown TIMEZONE '$TIMEZONE'"
+for l in "$LOCALE" "$FORMATS"; do
+    has_locale "$l" "$IMAGE/etc/locale.gen" || die "unknown locale '$l' (names: /etc/locale.gen)"
+done
 [[ $USERNAME =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid USERNAME '$USERNAME'"
 mountpoint -q /mnt && die "/mnt is in use, unmount it first"
+
+# Set the keyboard in the live session first: the passwords below are typed on it,
+# and the login screen of the new system uses the same layout. systemd-localed
+# finds the desktop layout for a console keymap by itself.
+if [[ -n $XKBLAYOUT ]]; then
+    if [[ $XKBLAYOUT == *,* && -z $XKBOPTIONS ]]; then XKBOPTIONS=grp:alt_shift_toggle; fi
+    localectl set-x11-keymap "$XKBLAYOUT" "" "$XKBVARIANT" "$XKBOPTIONS" || die "can't use XKBLAYOUT '$XKBLAYOUT'"
+elif [[ -n $KEYMAP ]]; then
+    localectl set-keymap "$KEYMAP" || die "unknown KEYMAP '$KEYMAP'"
+fi
 
 lsblk -o NAME,SIZE,MODEL "$DISK"
 read -rp "ERASE ALL DATA on $DISK ? type YES: " ok
@@ -90,9 +126,19 @@ step "Language, time and users"
 rm -f /mnt/etc/machine-id
 systemd-machine-id-setup --root=/mnt
 ln -sf "/usr/share/zoneinfo/$TIMEZONE" /mnt/etc/localtime
-echo "$LOCALE ${LOCALE##*.}" >/mnt/etc/locale.gen
-echo "LANG=$LOCALE"          >/mnt/etc/locale.conf
-echo "KEYMAP=$KEYMAP"        >/mnt/etc/vconsole.conf
+enable_locale "$LOCALE" /mnt/etc/locale.gen
+enable_locale "$FORMATS" /mnt/etc/locale.gen
+echo "LANG=$LOCALE" >/mnt/etc/locale.conf
+if [[ $FORMATS != "$LOCALE" ]]; then
+    for c in NUMERIC TIME MONETARY PAPER NAME ADDRESS TELEPHONE MEASUREMENT IDENTIFICATION; do
+        echo "LC_$c=$FORMATS"
+    done >>/mnt/etc/locale.conf
+fi
+# aedwen-postinstall makes it Plasma's default as well
+cp /etc/vconsole.conf /mnt/etc/vconsole.conf
+if [[ -f /etc/X11/xorg.conf.d/00-keyboard.conf ]]; then
+    install -Dm644 -t /mnt/etc/X11/xorg.conf.d /etc/X11/xorg.conf.d/00-keyboard.conf
+fi
 echo "$TARGET_HOSTNAME"      >/mnt/etc/hostname
 arch-chroot /mnt locale-gen
 arch-chroot /mnt hwclock --systohc || true

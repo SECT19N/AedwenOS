@@ -21,9 +21,15 @@ HOOKS=/usr/share/aedwen/pacman-hooks
 UNITS=(
     NetworkManager.service sddm.service systemd-timesyncd.service firewalld.service
     snapper-timeline.timer snapper-cleanup.timer
+    # monthly read of the whole disk, so Btrfs notices damaged data early
+    btrfs-scrub@-.timer
+    # weekly: keeps the last three versions of every downloaded package
+    paccache.timer
     # bluez/cups ship disabled: without these the Bluetooth applet and
     # print-manager have no daemon to talk to
     bluetooth.service cups.socket
+    # finds network printers and scanners
+    avahi-daemon.service
     # weekly TRIM for SSDs (no-op on disks without discard support)
     fstrim.timer
     # kills the biggest app when RAM and swap run out, instead of the desktop
@@ -67,6 +73,9 @@ strip_live_session() {
           /usr/local/bin/aedwen-live-setup \
           /usr/local/bin/aedwen-live-setup-extras \
           /var/lib/aedwen-live-setup.done
+    # KWin follows the installer's keyboard step in the live session only: on an
+    # installed system that would override System Settings (see setup_keyboard)
+    rm -rf /etc/systemd/user/plasma-kwin_wayland.service.d
     rm -f /usr/local/bin/aedwen-install /usr/local/bin/aedwen-calamares \
           /usr/share/applications/aedwen-install.desktop \
           /etc/skel/Desktop/aedwen-install.desktop \
@@ -75,9 +84,47 @@ strip_live_session() {
     rm -f /home/*/Desktop/aedwen-install.desktop /root/Desktop/aedwen-install.desktop
     rm -rf /etc/calamares /usr/share/aedwenos
     rm -f /etc/mkinitcpio.conf.d/archiso.conf /etc/mkinitcpio.d/linux-zen.preset
-    # keep the Wayland session, login screen theme and cursor; drop the autologin
-    printf '[General]\nDisplayServer=wayland\n\n[Theme]\nCurrent=aedwen\nCursorTheme=Aedwen\n' \
+    # keep the login screen's settings, theme and cursor; drop the autologin
+    printf '[General]\nDisplayServer=x11\n\n[Theme]\nCurrent=aedwen\nCursorTheme=Aedwen\n' \
         >/etc/sddm.conf.d/10-aedwen.conf
+}
+
+# Both installers leave the chosen layout in Xorg's file, which the login screen
+# uses. KWin doesn't read it, so make it Plasma's default too: a system-wide
+# kxkbrc, which System Settings can still override per user.
+setup_keyboard() {
+    local conf=/etc/X11/xorg.conf.d/00-keyboard.conf layout variant model options keymap
+    xkb() { sed -nE "s/^[[:space:]]*Option[[:space:]]+\"$1\"[[:space:]]+\"([^\"]*)\".*/\1/p" "$conf" | tail -n1; }
+    if [[ -r $conf ]]; then
+        layout=$(xkb XkbLayout) variant=$(xkb XkbVariant)
+        model=$(xkb XkbModel) options=$(xkb XkbOptions)
+    fi
+    if [[ -n ${layout:-} ]]; then
+        # two layouts need a key to switch between them
+        if [[ $layout == *,* && $options != *grp:* ]]; then
+            options="${options:+$options,}grp:alt_shift_toggle"
+        fi
+        cat >/etc/xdg/kxkbrc <<EOF
+# The keyboard layout chosen during the installation. Change it in System
+# Settings, which writes your own ~/.config/kxkbrc.
+[Layout]
+Use=true
+LayoutList=$layout
+VariantList=$variant
+Model=${model:-pc105}
+Options=$options
+ResetOldOptions=true
+EOF
+    fi
+
+    # Many layouts have no console keymap (Kurdish, Arabic, ...), and a name
+    # that doesn't exist makes systemd-vconsole-setup fail on every boot.
+    keymap=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | tail -n1 | tr -d '"')
+    if [[ -z $keymap || -z $(find /usr/share/kbd/keymaps -name "$keymap.map*" -print -quit) ]]; then
+        say "no console keymap '$keymap', using us"
+        sed -i '/^KEYMAP=/d' /etc/vconsole.conf 2>/dev/null || true
+        echo "KEYMAP=us" >>/etc/vconsole.conf
+    fi
 }
 
 # /etc/pacman.d/gnupg holds a random per-machine master key, made when the ISO
@@ -92,8 +139,12 @@ reset_keyring() {
 
 # @snapshots / .snapshots is its own subvolume already, which `snapper
 # create-config` would trip over, so ship the config directly (the documented
-# way for an existing layout). snapper's own default-config, with
-# TIMELINE_LIMIT_WEEKLY raised from 0 to keep some weekly snapshots too.
+# way for an existing layout). Based on snapper's own default-config.
+#
+# The limits are ranges on purpose. Up to the higher number is kept, and when
+# less than FREE_LIMIT (20%) of the disk is free, snapper goes down to the lower
+# one; with single numbers it ignores FREE_LIMIT. SPACE_LIMIT would need Btrfs
+# quotas, which slow down large deletions, so it has no effect here.
 setup_snapshots() {
     install -Dm644 /dev/stdin /etc/snapper/configs/root <<'EOF'
 SUBVOLUME="/"
@@ -108,17 +159,17 @@ SYNC_ACL="no"
 BACKGROUND_COMPARISON="yes"
 NUMBER_CLEANUP="yes"
 NUMBER_MIN_AGE="3600"
-NUMBER_LIMIT="50"
-NUMBER_LIMIT_IMPORTANT="10"
+NUMBER_LIMIT="5-50"
+NUMBER_LIMIT_IMPORTANT="3-10"
 TIMELINE_CREATE="yes"
 TIMELINE_CLEANUP="yes"
 TIMELINE_MIN_AGE="3600"
-TIMELINE_LIMIT_HOURLY="10"
-TIMELINE_LIMIT_DAILY="10"
-TIMELINE_LIMIT_WEEKLY="4"
-TIMELINE_LIMIT_MONTHLY="10"
+TIMELINE_LIMIT_HOURLY="3-10"
+TIMELINE_LIMIT_DAILY="2-7"
+TIMELINE_LIMIT_WEEKLY="0-4"
+TIMELINE_LIMIT_MONTHLY="0-3"
 TIMELINE_LIMIT_QUARTERLY="0"
-TIMELINE_LIMIT_YEARLY="10"
+TIMELINE_LIMIT_YEARLY="0"
 EMPTY_PRE_POST_CLEANUP="yes"
 EMPTY_PRE_POST_MIN_AGE="3600"
 EOF
@@ -154,6 +205,10 @@ stage_system() {
     reset_keyring
     install -Dm644 -t /etc/pacman.d/hooks "$HOOKS"/*.hook
 
+    # Before the initramfs, which includes the console keymap
+    say "keyboard"
+    setup_keyboard
+
     # Before the initramfs: a detected nvidia adds its early-KMS drop-in
     # (/etc/dracut.conf.d/nvidia.conf).
     say "graphics driver"
@@ -171,6 +226,12 @@ stage_system() {
     # No daemon runs in this chroot, so the offline editor rather than
     # firewall-cmd. This only opens the port; sshd itself is not enabled.
     firewall-offline-cmd --zone=public --add-service=ssh
+    # mDNS: how network printers and scanners announce themselves
+    firewall-offline-cmd --zone=public --add-service=mdns
+    # .local names (nss-mdns)
+    if ! grep -q '^hosts:.*mdns' /etc/nsswitch.conf; then
+        sed -i -E 's/^(hosts:[[:space:]]*(mymachines )?)/\1mdns_minimal [NOTFOUND=return] /' /etc/nsswitch.conf
+    fi
     systemctl enable "${UNITS[@]}"
 }
 

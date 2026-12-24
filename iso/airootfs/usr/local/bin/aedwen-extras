@@ -37,6 +37,7 @@ install_ids() {
     (( ${#pk[@]} )) || { echo "nothing to download for: $*"; return 0; }
     # -Syu: a partial upgrade (-Sy alone) is not supported on Arch
     as_root pacman -Syu --needed --noconfirm "${pk[@]}" || return 1
+    as_root /usr/lib/aedwen/extras-setup "$@"
     if [[ -f $PENDING ]]; then
         as_root sh -c 'grep -vxFf "$1" "$2" > "$2.new"; mv "$2.new" "$2"' _ <(printf '%s\n' "$@") "$PENDING" 2> /dev/null || true
     fi

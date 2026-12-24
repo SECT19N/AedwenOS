@@ -44,6 +44,21 @@ When `/boot` reaches `LIMIT_USAGE_PERCENT` in `/etc/limine-snapper-sync.conf`,
 the oldest snapshots leave the menu; `snapper` still has them. The installer
 sets that limit so the next kernel update always fits.
 
-**Firewall.** `firewalld` is enabled with SSH allowed in the default
-(`public`) zone; no other services are pre-opened, and `sshd` itself is not
+When less than 20% of the disk is free, `snapper` keeps fewer snapshots: the lower
+number of each range in `/etc/snapper/configs/root`. Once a week `paccache.timer`
+trims old package downloads to three versions, and once a month
+`btrfs-scrub@-.timer` checks the disk for damaged data.
+
+Systems installed before these were added can be brought up to date by hand:
+
+```sh
+sudo snapper -c root set-config NUMBER_LIMIT=5-50 NUMBER_LIMIT_IMPORTANT=3-10 \
+     TIMELINE_LIMIT_HOURLY=3-10 TIMELINE_LIMIT_DAILY=2-7 TIMELINE_LIMIT_WEEKLY=0-4 \
+     TIMELINE_LIMIT_MONTHLY=0-3 TIMELINE_LIMIT_YEARLY=0
+sudo systemctl enable --now paccache.timer btrfs-scrub@-.timer
+```
+
+**Firewall.** `firewalld` is enabled with SSH and mDNS (finding network printers
+and scanners) allowed in the default (`public`) zone, plus KDE Connect if you
+install that Extra; no other services are pre-opened, and `sshd` itself is not
 enabled by default. Adjust with `firewall-cmd`.

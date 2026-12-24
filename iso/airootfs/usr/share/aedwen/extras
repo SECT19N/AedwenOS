@@ -41,6 +41,10 @@ kdeconnect|online|kdeconnect
 kolourpaint|online|kolourpaint
 kfind|local|kfind
 
+# --- languages (fcitx5 becomes KWin's input method: /usr/lib/aedwen/extras-setup)
+cjk-input|online|fcitx5 fcitx5-configtool fcitx5-qt fcitx5-gtk fcitx5-chinese-addons fcitx5-mozc fcitx5-hangul
+
 # --- hardware
 print|local|cups print-manager
-bluetooth|local|bluez bluez-utils bluedevil
+scan|local|skanpage sane-airscan
+bluetooth|local|bluez-obex bluez bluez-utils bluedevil

@@ -8,10 +8,18 @@ Rectangle {
     id: root
     property var model
     property string textRole: ""
+    property string subtitleRole: ""   // only for models that are JS arrays
     property int currentIndex: -1
     property string icon
     property string currentText
     signal activated(int index)
+
+    // what the choice is for; a screen reader says it before the value
+    property string label
+    Accessible.role: Accessible.ComboBox
+    Accessible.name: label ? label + ", " + currentText : currentText
+    Accessible.focusable: true
+    Accessible.onPressAction: popup.open()
 
     width: 300
     height: 44
@@ -34,6 +42,7 @@ Rectangle {
             width: parent.width - 30 - (root.icon ? 30 : 0)
             anchors.verticalCenter: parent.verticalCenter
             text: root.currentText
+            horizontalAlignment: Text.AlignLeft   // right-to-left names too
             elide: Text.ElideRight
             color: Theme.fg
             font.family: Theme.font
@@ -72,7 +81,12 @@ Rectangle {
             spacing: 2
             delegate: ListRow {
                 width: list.width
-                title: root.textRole ? model[root.textRole] : modelData
+                // a JS array of objects has its fields in modelData, a real
+                // model in model
+                title: !root.textRole ? modelData
+                     : typeof modelData === "object" && modelData ? modelData[root.textRole]
+                     : model[root.textRole]
+                subtitle: root.subtitleRole ? modelData[root.subtitleRole] : ""
                 selected: index === root.currentIndex
                 onClicked: {
                     root.currentIndex = index

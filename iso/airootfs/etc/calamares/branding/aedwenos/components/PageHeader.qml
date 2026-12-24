@@ -9,6 +9,8 @@ Column {
     Text {
         width: parent.width
         text: parent.title
+        Accessible.role: Accessible.Heading
+        Accessible.name: text
         wrapMode: Text.WordWrap
         color: Theme.fg
         font.family: Theme.font

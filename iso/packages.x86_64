@@ -56,6 +56,9 @@ pipewire-jack
 wireplumber
 # alsa-utils: alsamixer/aplay/etc. for low-level debugging under PipeWire
 alsa-utils
+# rtkit: lets PipeWire run its audio threads first, or sound crackles when the
+# CPU is busy
+rtkit
 
 ## boot splash
 # plymouth: branded boot splash for both the live medium (mkinitcpio) and the
@@ -77,6 +80,8 @@ plymouth
 extra/vulkan-intel
 extra/vulkan-radeon
 extra/libva-mesa-driver
+# video decoding on Intel (Broadwell and newer); Mesa has no VA-API driver for it
+extra/intel-media-driver
 # pciutils: lspci, used by aedwen-gpu-setup.sh to detect nvidia GPUs at install
 pciutils
 
@@ -148,6 +153,8 @@ xdg-desktop-portal-kde
 xdg-user-dirs
 noto-fonts
 noto-fonts-emoji
+# Chinese, Japanese and Korean text (typing them: the "cjk-input" Extra)
+noto-fonts-cjk
 ttf-dejavu
 
 ## AedwenOS UI font and monospace: IBM Plex Sans and IBM Plex Mono, used across
@@ -162,6 +169,9 @@ ttf-roboto-mono
 ## KDE application suite (curated)
 konsole
 dolphin
+# thumbnails of videos and PDFs in Dolphin
+ffmpegthumbs
+kdegraphics-thumbnailers
 kate
 ark
 gwenview
@@ -180,6 +190,15 @@ partitionmanager
 # client library), so both are needed for printing to work at all.
 print-manager
 cups
+# avahi + nss-mdns: network printers and scanners announce themselves over mDNS
+# (service, .local names and firewall: aedwen-postinstall)
+avahi
+nss-mdns
+# skanpage: KDE's scanning app. sane-airscan: driverless network scanners.
+skanpage
+sane-airscan
+# usbmuxd: iPhones and iPads over USB, in Dolphin
+usbmuxd
 power-profiles-daemon
 # bluedevil: KDE's Bluetooth applet. It only depends on bluez-qt (the
 # Qt/DBus client library), not the bluetoothd daemon -- bluez provides that,
@@ -188,6 +207,8 @@ power-profiles-daemon
 bluedevil
 bluez
 bluez-utils
+# bluez-obex: sending and receiving files over Bluetooth
+bluez-obex
 # bluez-qt: listed on its own because the Quick Settings Bluetooth tile
 # imports org.kde.bluezqt. The installer's optional Bluetooth pack removes
 # bluedevil/bluez/bluez-utils with -Rns; being explicit keeps this one.
@@ -274,6 +295,12 @@ btrfs-assistant
 
 ## firewall
 firewalld
+
+## screen reader: Meta+Alt+S turns Orca on and off (Plasma's own shortcut);
+## speech-dispatcher speaks through espeak-ng
+orca
+speech-dispatcher
+espeak-ng
 
 ## AppStream metadata (Kickoff's application grid reads this cache; KRunner
 ## search bypasses it and scans .desktop files directly, which is why search

@@ -24,8 +24,46 @@ environment; the defaults are:
 
 ```sh
 sudo USERNAME=aedwen TARGET_HOSTNAME=aedwenos TIMEZONE=UTC \
-     LOCALE=en_US.UTF-8 KEYMAP=us aedwen-install /dev/sdX
+     LOCALE=en_US.UTF-8 aedwen-install /dev/sdX
 ```
+
+| Variable | What it sets |
+| --- | --- |
+| `LOCALE` | Language: a UTF-8 name from `/etc/locale.gen` |
+| `FORMATS` | Dates, numbers and currency, if they should differ from the language |
+| `KEYMAP` | Console keymap (`localectl list-keymaps`); the desktop gets the matching layout |
+| `XKBLAYOUT`, `XKBVARIANT`, `XKBOPTIONS` | Desktop layout, for one without a console keymap |
+
+The keyboard is set in the live session before the script asks for passwords, so
+you type them on the layout the login screen will use. Without a keyboard
+variable it keeps the live session's layout.
+
+## Keyboard, language and Kurdish
+
+In Calamares, the location page sets the system language and, separately, the
+dates and numbers; the keyboard page sets the layout for the live session, the
+login screen and the desktop. Layouts without Latin letters come with US English
+as the first layout, and Alt+Shift switches. Change it later in System Settings.
+
+| | Dates and numbers | Keyboard |
+| --- | --- | --- |
+| Sorani | `ckb_IQ` | Arabic (Iraq), variant "Kurdish (Iraq, Arabic-Latin)" |
+| Kurmanji | `ku_TR.UTF-8` | Turkish, variant "Kurdish (Turkey, Latin Q)"; Arabic (Syria) has one too |
+
+Leave the system language on English, unless you want the few Kurmanji texts KDE
+has. With `aedwen-install`, for Sorani:
+
+```sh
+sudo FORMATS=ckb_IQ XKBLAYOUT=us,iq XKBVARIANT=,ku_ara aedwen-install /dev/sdX
+```
+
+To type Chinese, Japanese or Korean, turn on that Extra in the installer, or run
+`aedwen-extras install cjk-input` later.
+
+## Screen reader
+
+Meta+Alt+S turns Orca on and off. Turn it on before you open the installer, which
+only connects to it at the start.
 
 ### How the two installers stay consistent
 

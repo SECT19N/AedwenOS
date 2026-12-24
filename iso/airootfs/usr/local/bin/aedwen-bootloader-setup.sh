@@ -6,7 +6,9 @@
 set -euo pipefail
 
 ROOT_UUID=$(findmnt -no UUID /)
-ROOT_ARGS="root=UUID=$ROOT_UUID rw rootfstype=btrfs rootflags=subvol=@"
+# zswap off: the kernel turns it on by default, and in front of zram it only
+# compresses every page a second time.
+ROOT_ARGS="root=UUID=$ROOT_UUID rw rootfstype=btrfs rootflags=subvol=@ zswap.enabled=0"
 CMDLINE="$ROOT_ARGS quiet splash"
 if [[ -f /etc/aedwen-nvidia-detected ]]; then CMDLINE+=" nvidia_drm.modeset=1"; fi
 # Hibernation target: the real swap partition Calamares' "suspend" choice

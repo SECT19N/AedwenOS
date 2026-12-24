@@ -71,6 +71,11 @@ Column {
                 clip: true
                 onTextEdited: root.textEdited()
 
+                Accessible.role: Accessible.EditableText
+                Accessible.name: root.label || root.placeholder
+                Accessible.description: root.helper
+                Accessible.passwordEdit: root.password
+
                 Text {
                     visible: !input.text && !input.activeFocus
                     text: root.placeholder

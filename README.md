@@ -32,6 +32,10 @@ live ISO) from source and to install the system to disk. The website is
 - **Two installers:** Calamares with custom pages (including an Extras step for
   optional software packs) or the scripted `aedwen-install`.
 - **Btrfs, snapshots and Limine:** `snapper` snapshots with bootable rollback.
+- **Kurdish, reading and typing:** Sorani and Kurmanji keyboards, dates and
+  numbers can be picked in the installer, with matching IBM Plex fonts. Menus
+  are mostly in English, as KDE has few Kurdish translations. Chinese, Japanese
+  and Korean fonts are included too.
 - **Plain Arch underneath:** `pacman`, `paru` and the AUR work as usual.
 
 ## Quick start

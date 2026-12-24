@@ -8,6 +8,7 @@ Text {
     property int size: 20
 
     text: Theme.icon(name)
+    Accessible.ignored: true   // a symbol font code, nothing to read out
     font.family: Theme.symbols
     font.pixelSize: size
     font.variableAxes: ({ "FILL": fill, "opsz": Math.max(20, Math.min(48, size)) })

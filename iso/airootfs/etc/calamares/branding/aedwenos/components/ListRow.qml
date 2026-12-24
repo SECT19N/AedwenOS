@@ -10,6 +10,12 @@ Rectangle {
     property bool selected: false
     signal clicked()
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: subtitle ? title + ", " + subtitle : title
+    Accessible.selectable: true
+    Accessible.selected: selected
+    Accessible.onPressAction: clicked()
+
     width: ListView.view ? ListView.view.width : 300
     height: subtitle ? 52 : 44
     radius: Theme.rInner
@@ -25,6 +31,7 @@ Rectangle {
         Text {
             width: parent.width
             text: root.title
+            horizontalAlignment: Text.AlignLeft   // right-to-left names too
             elide: Text.ElideRight
             color: root.selected ? Theme.secCFg : Theme.fg
             font.family: Theme.font

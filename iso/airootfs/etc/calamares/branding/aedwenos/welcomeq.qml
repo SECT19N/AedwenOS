@@ -54,6 +54,7 @@ Rectangle {
         }
         Dropdown {
             Layout.alignment: Qt.AlignHCenter
+            label: qsTr("Installer language")
             icon: "translate"
             model: config.languagesModel
             textRole: "label"

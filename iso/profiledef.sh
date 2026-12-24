@@ -55,6 +55,7 @@ file_permissions=(
   ["/usr/local/bin/aedwen-bootloader-setup.sh"]="0:0:755"
   ["/usr/local/bin/aedwen-extras-apply.sh"]="0:0:755"
   ["/usr/local/bin/aedwen-extras"]="0:0:755"
+  ["/usr/lib/aedwen/extras-setup"]="0:0:755"
   ["/usr/local/bin/aedwen-calamares"]="0:0:755"
   ["/usr/local/bin/aedwen-cursors"]="0:0:755"
   ["/usr/local/bin/aedwen-icons"]="0:0:755"

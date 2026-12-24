@@ -56,9 +56,15 @@ Rectangle {
             { id: "kdeconnect", title: qsTr("KDE Connect"), download: true,
               text: qsTr("Link your phone: notifications, files, clipboard (about 2 MB download)") }
         ] },
+        { title: qsTr("Languages"), items: [
+            { id: "cjk-input", title: qsTr("Chinese, Japanese and Korean typing"), download: true,
+              text: qsTr("The Fcitx 5 input method with Pinyin, Mozc and Hangul (about 80 MB download)") }
+        ] },
         { title: qsTr("Hardware"), items: [
             { id: "print", title: qsTr("Printing"),
               text: qsTr("CUPS and the printer settings, for connecting to a printer") },
+            { id: "scan", title: qsTr("Scanning"),
+              text: qsTr("Skanpage, for USB and network scanners") },
             { id: "bluetooth", title: qsTr("Bluetooth"),
               text: qsTr("Bluetooth support and its settings, for wireless devices") }
         ] }

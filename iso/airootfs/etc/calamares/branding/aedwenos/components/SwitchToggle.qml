@@ -7,6 +7,7 @@ Rectangle {
     id: root
     property bool checked: false
     signal toggled(bool checked)
+    function toggle() { checked = !checked; toggled(checked) }
 
     width: 52
     height: 32
@@ -30,6 +31,6 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: { root.checked = !root.checked; root.toggled(root.checked) }
+        onClicked: root.toggle()
     }
 }

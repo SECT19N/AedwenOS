@@ -10,6 +10,13 @@ pacman-key --init
 # chaotic-keyring ships "chaotic.gpg", not "chaotic-aur.gpg".
 pacman-key --populate archlinux chaotic
 
+# Keep glibc's full /etc/locale.gen and enable one line in it. Calamares and
+# aedwen-install can only enable lines that are there: with a short file of our
+# own, any other language ended up selected but never generated.
+sed -i 's/^#\(en_US\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+grep -q '^en_US\.UTF-8 UTF-8' /etc/locale.gen
+grep -q '^#ckb_IQ UTF-8' /etc/locale.gen
+
 # mkarchiso installs packages with the *host's* pacman. CachyOS patches its
 # pacman to record the source repo as an %INSTALLED_DB% field in
 # /var/lib/pacman/local/*/desc; vanilla Arch pacman (what the ISO ships) does

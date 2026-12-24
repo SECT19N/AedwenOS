@@ -25,6 +25,16 @@ Why the system is built the way it is, and where things live. Back to the [READM
   hibernation; on a slow disk (a USB drive) heavy swapping to it is still
   slow, which is what earlyoom is there to prevent.
 
+- **zswap is off** (`zswap.enabled=0` in the boot entries). The kernel turns it
+  on by default, and in front of zram it would only compress pages twice.
+
+- **The keyboard layout has one source,** Xorg's `00-keyboard.conf`, written by
+  both installers. The login screen (SDDM, on X11) reads it directly, and
+  `aedwen-postinstall` copies it to `/etc/xdg/kxkbrc` for Plasma. In the live
+  session KWin follows `systemd-localed` instead (`--locale1`), so the password
+  is typed on the layout just chosen. The installed system doesn't use that
+  switch, because KWin would then ignore System Settings.
+
 - **Disk encryption is not supported yet.** The bootloader entry and the
   initramfs can't unlock a LUKS root, so the installer hides the "Encrypt
   system" option in its automated modes. Calamares' manual-partitioning dialog

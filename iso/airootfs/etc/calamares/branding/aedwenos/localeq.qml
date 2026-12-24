@@ -20,6 +20,19 @@ Rectangle {
             if (m.data(m.index(i, 0), Qt.UserRole) === page.region) return i
         return -1
     }
+
+    // "ckb_IQ" -> its own name for the language and country. Qt answers with
+    // another locale when it doesn't know one; then the code has to do.
+    function localeName(code) {
+        const id = code.split(/[.@ ]/)[0]
+        const l = Qt.locale(id)
+        const known = l.name.split("_")[0] === id.split("_")[0]
+        if (!known || !l.nativeLanguageName) return code
+        return l.nativeTerritoryName ? l.nativeLanguageName + " (" + l.nativeTerritoryName + ")"
+                                     : l.nativeLanguageName
+    }
+    readonly property var locales: Array.from(config.supportedLocales, c => ({ code: c, name: localeName(c) }))
+
     onRegionChanged: config.regionalZonesModel.region = region
     Component.onCompleted: config.regionalZonesModel.region = region
 
@@ -50,6 +63,7 @@ Rectangle {
 
                 Dropdown {
                     Layout.fillWidth: true
+                    label: qsTr("Region")
                     icon: "public"
                     model: config.regionModel
                     textRole: "name"
@@ -158,9 +172,12 @@ Rectangle {
                     Dropdown {
                         Layout.fillWidth: true
                         icon: "language"
-                        model: config.supportedLocales
+                        label: qsTr("System language")
+                        model: page.locales
+                        textRole: "name"
+                        subtitleRole: "code"
                         currentIndex: config.supportedLocales.indexOf(config.currentLanguageCode)
-                        currentText: config.currentLanguageCode
+                        currentText: page.localeName(config.currentLanguageCode)
                         onActivated: (i) => config.currentLanguageCode = config.supportedLocales[i]
                     }
                     Text {
@@ -173,9 +190,12 @@ Rectangle {
                     Dropdown {
                         Layout.fillWidth: true
                         icon: "schedule"
-                        model: config.supportedLocales
+                        label: qsTr("Numbers, dates and currency")
+                        model: page.locales
+                        textRole: "name"
+                        subtitleRole: "code"
                         currentIndex: config.supportedLocales.indexOf(config.currentLCCode)
-                        currentText: config.currentLCCode
+                        currentText: page.localeName(config.currentLCCode)
                         onActivated: (i) => config.currentLCCode = config.supportedLocales[i]
                     }
                 }

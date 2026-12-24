@@ -21,4 +21,11 @@ done
 # The Aedwen widget style (packages/aedwen-qstyle) draws the install step's
 # progress bar; pin it rather than rely on root's platform theme finding it.
 vars+=("QT_STYLE_OVERRIDE=Aedwen")
+# With the screen reader on (Meta+Alt+S), let it read the installer too: root has
+# no accessibility bus of its own, so hand over the address of the session's.
+# Only then, so that nobody else depends on it.
+if [[ $(busctl --user get-property org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled 2>/dev/null) == "b true" ]]; then
+    a11y=$(busctl --user call org.a11y.Bus /org/a11y/bus org.a11y.Bus GetAddress 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p')
+    if [[ -n $a11y ]]; then vars+=("AT_SPI_BUS_ADDRESS=$a11y" "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1"); fi
+fi
 exec sudo env -i HOME=/root USER=root PATH=/usr/local/sbin:/usr/local/bin:/usr/bin "${vars[@]}" calamares "$@"

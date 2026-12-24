@@ -59,7 +59,7 @@ Rectangle {
         PageHeader {
             Layout.fillWidth: true
             title: qsTr("Choose a keyboard layout")
-            description: qsTr("Pick the layout printed on your keys. You can add more later.")
+            description: qsTr("Pick the layout printed on your keys. Layouts without Latin letters come with US English; Alt+Shift switches.")
         }
 
         RowLayout {
@@ -81,6 +81,7 @@ Rectangle {
             }
             Dropdown {
                 Layout.preferredWidth: 260
+                label: qsTr("Keyboard model")
                 icon: "keyboard"
                 model: config.keyboardModelsModel
                 textRole: "label"

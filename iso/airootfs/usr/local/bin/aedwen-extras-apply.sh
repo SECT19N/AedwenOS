@@ -54,6 +54,7 @@ if (( ${#online_pkgs[@]} )); then
     # hooks are already in place, so an upgrade regenerates what it needs.
     if pacman -Syu --needed --noconfirm "${online_pkgs[@]}" ; then
         echo "extras: installed ${online_ids[*]}"
+        /usr/lib/aedwen/extras-setup "${online_ids[@]}"
     else
         echo "extras: could not install ${online_ids[*]} (offline?); run: aedwen-extras pending" >&2
         mkdir -p "$(dirname "$PENDING")"

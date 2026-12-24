@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# What an Extra needs besides its packages. Run as root with the ids that were
+# just installed, by the installer (aedwen-extras-apply.sh, inside the target)
+# and by `aedwen-extras`. Never fails: optional software must not stop an install.
+
+open_firewall() {
+    if firewall-cmd --state >/dev/null 2>&1; then
+        firewall-cmd --permanent --zone=public --add-service="$1" >/dev/null && firewall-cmd --reload >/dev/null
+    else
+        firewall-offline-cmd --zone=public --add-service="$1" >/dev/null 2>&1
+    fi || echo "extras: could not open the firewall for $1" >&2
+}
+
+for id in "$@"; do
+    case "$id" in
+    kdeconnect) open_firewall kdeconnect ;;
+    cjk-input)
+        # On Wayland the compositor starts the input method. This is the
+        # default for every user; System Settings > Virtual Keyboard changes it.
+        launcher=/usr/share/applications/fcitx5-wayland-launcher.desktop
+        if [[ -f $launcher ]]; then
+            kwriteconfig6 --file /etc/xdg/kwinrc --group Wayland --key InputMethod "$launcher"
+        fi || echo "extras: could not set up Fcitx 5" >&2
+        ;;
+    esac
+done
+exit 0

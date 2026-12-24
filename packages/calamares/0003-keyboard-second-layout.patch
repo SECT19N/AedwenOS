@@ -1,0 +1,66 @@
+AedwenOS: keyboard layouts that come with a second, Latin one
+
+- iq (Iraqi Arabic, and Sorani Kurdish as its variant ku_ara) gets "us" next
+  to it like the other non-Latin layouts, or there is no easy way to type a
+  user name.
+- XkbVariant keeps one entry per layout. "us,iq" with the variant "ku_ara"
+  gave the variant to "us", which is no layout at all.
+- The switch key (Alt+Shift) is also set when the layout goes through locale1,
+  as it does on Wayland.
+---
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -150,6 +150,8 @@
+     r.additionalVariant = tableEntries[ 2 ] == "-" ? "" : tableEntries[ 2 ];
+ 
+     r.vconsoleKeymap = tableEntries[ 3 ];
++    // applyXkb() refines this, but it does not run on Wayland (locale1)
++    r.groupSwitcher = "grp:alt_shift_toggle";
+ 
+     return r;
+ }
+--- a/src/modules/keyboard/non-ascii-layouts
++++ b/src/modules/keyboard/non-ascii-layouts
+@@ -10,6 +10,7 @@
+ he        us                  -                    he
+ ar        us                  -                    ar
+ ir        us                  -                    fa
++iq        us                  -                    us
+ 
+ # This list is from /usr/share/X11/xkb/rules/base, all the non-latin
+ # layouts are collected in $nonlatin . Add us (English) to all of them.
+--- a/src/modules/keyboard/SetKeyboardLayoutJob.cpp
++++ b/src/modules/keyboard/SetKeyboardLayoutJob.cpp
+@@ -37,6 +37,14 @@
+     list.removeAll( QString() );
+     return list;
+ }
++
++// One entry per layout, empty ones included: XKB matches them by position
++QStringList
++variantsFor( const AdditionalLayoutInfo& extra, const QString& variant )
++{
++    return extra.additionalLayout.isEmpty() ? QStringList { variant }
++                                            : QStringList { extra.additionalVariant, variant };
++}
+ }  // namespace
+ 
+ SetKeyboardLayoutJob::SetKeyboardLayoutJob( const QString& model,
+@@ -280,7 +288,7 @@
+ 
+ 
+     const QStringList layouts = removeEmpty( { m_additionalLayoutInfo.additionalLayout, m_layout } );
+-    const QStringList variants = removeEmpty( { m_additionalLayoutInfo.additionalVariant, m_variant } );
++    const QStringList variants = variantsFor( m_additionalLayoutInfo, m_variant );
+     stream << "        Option \"XkbLayout\" \"" << layouts.join( "," ) << "\"\n";
+     stream << "        Option \"XkbVariant\" \"" << variants.join( "," ) << "\"\n";
+     if ( !m_additionalLayoutInfo.additionalLayout.isEmpty() )
+@@ -314,7 +322,7 @@
+     QTextStream stream( &file );
+ 
+     const QStringList layouts = removeEmpty( { m_additionalLayoutInfo.additionalLayout, m_layout } );
+-    const QStringList variants = removeEmpty( { m_additionalLayoutInfo.additionalVariant, m_variant } );
++    const QStringList variants = variantsFor( m_additionalLayoutInfo, m_variant );
+     stream << "# KEYBOARD CONFIGURATION FILE\n\n"
+               "# Consult the keyboard(5) manual page.\n\n";
+ 

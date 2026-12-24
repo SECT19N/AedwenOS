@@ -12,6 +12,11 @@ Rectangle {
     property bool compact: false
     signal clicked()
 
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.focusable: true
+    Accessible.onPressAction: if (enabled) clicked()
+
     readonly property color fg: kind === "filled" ? Theme.primaryFg
                               : kind === "tonal" ? Theme.secCFg
                               : kind === "danger" ? Theme.errCFg

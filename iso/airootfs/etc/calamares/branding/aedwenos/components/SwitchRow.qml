@@ -9,6 +9,15 @@ Rectangle {
     property alias checked: toggle.checked
     signal toggled(bool checked)
 
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: title
+    Accessible.description: description
+    Accessible.checkable: true
+    Accessible.checked: checked
+    Accessible.focusable: true
+    Accessible.onToggleAction: toggle.toggle()
+    Accessible.onPressAction: toggle.toggle()
+
     implicitHeight: Math.max(64, texts.implicitHeight + 24)
     color: Theme.scLow
 
