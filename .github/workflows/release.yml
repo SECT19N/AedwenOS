@@ -67,7 +67,7 @@ jobs:
           fi
           echo "IA_ITEM=$item" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Free disk space
         run: |
