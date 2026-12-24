@@ -14,6 +14,9 @@ open_firewall() {
 for id in "$@"; do
     case "$id" in
     kdeconnect) open_firewall kdeconnect ;;
+    # removing the packages took their services' links away
+    bluetooth) systemctl enable --now bluetooth.service ;;
+    print) systemctl enable --now cups.socket ;;
     cjk-input)
         # On Wayland the compositor starts the input method. This is the
         # default for every user; System Settings > Virtual Keyboard changes it.

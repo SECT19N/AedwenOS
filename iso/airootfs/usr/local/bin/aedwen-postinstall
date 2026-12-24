@@ -32,6 +32,8 @@ UNITS=(
     avahi-daemon.service
     # weekly TRIM for SSDs (no-op on disks without discard support)
     fstrim.timer
+    # keeps the list of firmware updates current (fwupdmgr update installs them)
+    fwupd-refresh.timer
     # kills the biggest app when RAM and swap run out, instead of the desktop
     # freezing in swap (see /etc/default/earlyoom)
     earlyoom.service
@@ -220,6 +222,19 @@ stage_system() {
     install -Dm644 /usr/share/limine/BOOTX64.EFI /boot/EFI/BOOT/BOOTX64.EFI
     install -Dm644 /usr/share/limine/aedwen-wallpaper.png /boot/limine-wallpaper.png
     /usr/local/bin/aedwen-bootloader-setup.sh
+
+    # A tray icon when updates are waiting. Not in the live session, which has
+    # nothing to update.
+    install -Dm644 /dev/stdin /etc/xdg/autostart/octopi-notifier.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Octopi Notifier
+Comment=Shows when package updates are available
+Icon=octopi
+Exec=/usr/bin/octopi-notifier
+TryExec=/usr/bin/octopi-notifier
+X-KDE-autostart-phase=2
+EOF
 
     say "snapshots, firewall, services"
     setup_snapshots

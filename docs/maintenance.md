@@ -18,6 +18,19 @@ the roadmap). A wrapper script
 (`aedwen-update`: mirror refresh, keyring-first upgrade, reboot hint) is
 planned — see the roadmap.
 
+A tray icon (Octopi Notifier) shows when updates are waiting.
+
+**Firmware.** `fwupd` checks for firmware updates for the computer and its
+devices. See and install them with:
+
+```sh
+fwupdmgr get-updates
+fwupdmgr update
+```
+
+**Spell checking** comes with US and British English. Other languages are
+packages: `pacman -Ss hunspell` lists them.
+
 The bootloader keeps itself current automatically:
 
 - **Kernel updates** overwrite `/boot/vmlinuz-linux-zen`, and a pacman hook

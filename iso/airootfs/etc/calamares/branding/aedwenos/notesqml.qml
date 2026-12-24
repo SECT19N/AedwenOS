@@ -1,9 +1,10 @@
 // Extras step ("Pick what you want"): optional software, one switch per item.
 // Ids match /usr/share/aedwen/extras, which says what each one installs:
 //   (on the image)  removed again after the copy when left off
+//   on: true        on to begin with: what most people expect to be there
 //   (download)      fetched from the repositories at the end of the install
 //                   when ticked (needs a network; `aedwen-extras` can do it
-//                   later). Nothing is on by default.
+//                   later).
 // The ticked ids go to global storage as `aedwenPacks` ("python,zed"), which
 // shellprocess-postinstall hands to aedwen-extras-apply.sh.
 import io.calamares.core 1.0
@@ -19,8 +20,8 @@ Rectangle {
     // download: true -> not on the image, fetched during the install
     readonly property var groups: [
         { title: qsTr("Developer tools"), items: [
-            { id: "dev-core", title: qsTr("Build tools and Git"),
-              text: qsTr("Compilers and build tools, Git, GitHub CLI, debugger, ripgrep, fd and tmux") },
+            { id: "dev-core", title: qsTr("Developer command-line tools"),
+              text: qsTr("GitHub CLI, debugger, strace, ripgrep, fd and tmux") },
             { id: "python", title: qsTr("Python"), download: true,
               text: qsTr("uv, pip, pipx and the Pyright language server (about 6 MB download)") },
             { id: "javascript", title: qsTr("JavaScript and TypeScript"), download: true,
@@ -37,16 +38,15 @@ Rectangle {
               text: qsTr("The open-source build of VS Code. It is an Electron app, so it brings its own browser engine (about 130 MB download)") }
         ] },
         { title: qsTr("KDE apps"), items: [
-            { id: "okular", title: qsTr("Okular"), text: qsTr("Documents and PDFs") },
+            { id: "okular", on: true, title: qsTr("Okular"), text: qsTr("Documents and PDFs") },
             { id: "filelight", title: qsTr("Filelight"), text: qsTr("See what is using your disk space") },
             { id: "kinfocenter", title: qsTr("System Info"), text: qsTr("Hardware and system information") },
             { id: "partitionmanager", title: qsTr("Partition Manager"), text: qsTr("Create and resize partitions") },
-            { id: "kcalc", title: qsTr("Calculator"), text: qsTr("A scientific calculator") },
+            { id: "kcalc", on: true, title: qsTr("Calculator"), text: qsTr("A scientific calculator") },
             { id: "kfind", title: qsTr("KFind"), text: qsTr("Search for files by name and content") },
             { id: "elisa", title: qsTr("Elisa"), download: true,
               text: qsTr("Music player (about 2 MB download)") },
-            { id: "haruna", title: qsTr("Haruna"), download: true,
-              text: qsTr("Video player (about 2 MB download)") },
+            { id: "haruna", on: true, title: qsTr("Haruna"), text: qsTr("Video and music player") },
             { id: "kdenlive", title: qsTr("Kdenlive"), download: true,
               text: qsTr("Video editor (about 22 MB download)") },
             { id: "krita", title: qsTr("Krita"), download: true,
@@ -61,11 +61,11 @@ Rectangle {
               text: qsTr("The Fcitx 5 input method with Pinyin, Mozc and Hangul (about 80 MB download)") }
         ] },
         { title: qsTr("Hardware"), items: [
-            { id: "print", title: qsTr("Printing"),
+            { id: "print", on: true, title: qsTr("Printing"),
               text: qsTr("CUPS and the printer settings, for connecting to a printer") },
             { id: "scan", title: qsTr("Scanning"),
               text: qsTr("Skanpage, for USB and network scanners") },
-            { id: "bluetooth", title: qsTr("Bluetooth"),
+            { id: "bluetooth", on: true, title: qsTr("Bluetooth"),
               text: qsTr("Bluetooth support and its settings, for wireless devices") }
         ] }
     ]
@@ -86,7 +86,17 @@ Rectangle {
                     ids.push(it.id)
         Global.insert("aedwenPacks", ids.join(","))
     }
-    Component.onCompleted: publish()   // nothing selected until the user asks
+    Component.onCompleted: {
+        // keep an earlier choice when the user comes back to this page
+        const s = {}
+        const before = Global.value("aedwenPacks")
+        const ids = before === undefined || before === null ? null : String(before).split(",")
+        for (const g of groups)
+            for (const it of g.items)
+                s[it.id] = ids ? ids.includes(it.id) : !!it.on
+        selected = s
+        publish()
+    }
 
     Flickable {
         anchors.fill: parent
@@ -104,7 +114,7 @@ Rectangle {
             PageHeader {
                 Layout.fillWidth: true
                 title: qsTr("Pick what you want")
-                description: qsTr("AedwenOS installs light. Turn on the extras you’ll use; you can add them later with aedwen-extras or from the Store.")
+                description: qsTr("The usual apps are already on. Turn on what else you’ll use, and off what you won’t; you can change this later with aedwen-extras or from the Store.")
             }
 
             Rectangle {

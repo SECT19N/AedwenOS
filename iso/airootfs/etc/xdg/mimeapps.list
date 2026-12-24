@@ -5,3 +5,27 @@
 [Default Applications]
 inode/directory=org.kde.dolphin.desktop
 x-scheme-handler/trash=org.kde.dolphin.desktop
+# Video and music open in Haruna rather than in the browser, which claims some
+# of these too. Without Haruna (Extras) the next app that can is used.
+video/mp4=org.kde.haruna.desktop
+video/x-matroska=org.kde.haruna.desktop
+video/webm=org.kde.haruna.desktop
+video/quicktime=org.kde.haruna.desktop
+video/x-msvideo=org.kde.haruna.desktop
+video/mpeg=org.kde.haruna.desktop
+video/ogg=org.kde.haruna.desktop
+video/mp2t=org.kde.haruna.desktop
+video/x-flv=org.kde.haruna.desktop
+video/3gpp=org.kde.haruna.desktop
+video/x-ms-wmv=org.kde.haruna.desktop
+audio/mpeg=org.kde.haruna.desktop
+audio/flac=org.kde.haruna.desktop
+audio/ogg=org.kde.haruna.desktop
+audio/mp4=org.kde.haruna.desktop
+audio/x-wav=org.kde.haruna.desktop
+audio/wav=org.kde.haruna.desktop
+audio/x-vorbis+ogg=org.kde.haruna.desktop
+audio/x-opus+ogg=org.kde.haruna.desktop
+audio/aac=org.kde.haruna.desktop
+audio/x-m4a=org.kde.haruna.desktop
+audio/x-ms-wma=org.kde.haruna.desktop

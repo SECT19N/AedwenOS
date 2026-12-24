@@ -36,6 +36,8 @@ live ISO) from source and to install the system to disk. The website is
   numbers can be picked in the installer, with matching IBM Plex fonts. Menus
   are mostly in English, as KDE has few Kurdish translations. Chinese, Japanese
   and Korean fonts are included too.
+- **Graphics drivers picked for you:** AMD and Intel work as they are; Nvidia
+  cards from the GTX 750 on get the right Nvidia driver during the install.
 - **Plain Arch underneath:** `pacman`, `paru` and the AUR work as usual.
 
 ## Quick start
@@ -82,12 +84,13 @@ High contrast), both installers, snapshots with Limine rollback, and `firewalld`
 
 Planned:
 
+- **Next:** package the shell and theme and host a signed pacman repository, so
+  installed systems receive theme and shell updates (today they come only with a
+  new ISO).
 - Confirm a clean UEFI boot on common VMs and hardware; test Calamares on more
   hardware and verify `aedwen-install` output boots reliably.
 - Window snap layouts, multi-display top bar behaviour and top-bar window
   controls for full-screen apps.
-- Package the shell and theme and host a pacman repository, so installed systems
-  receive theme and shell updates (today they come only with a new ISO).
 - `aedwen-update` (mirror refresh, keyring-first upgrade, reboot hint).
 - Disk encryption (LUKS) and legacy BIOS support; Secure Boot.
 - Branding (a real logo), a "keep existing /home" option in `aedwen-install`,

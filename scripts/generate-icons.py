@@ -117,6 +117,7 @@ APPS = [
                                     "preferences-desktop-theme-global"]),
     ("Search", "search", 220, ["search", "system-search", "org.aedwen.search"]),
     ("Welcome", "waving_hand", 75, ["aedwenos", "org.aedwen.welcome", "start-here", "distributor-logo"]),
+    ("Video", "movie", 5, ["haruna", "org.kde.haruna", "multimedia-video-player"]),
 ]
 
 # (symbol, icon names); the first is the file. "folder" has no symbol.

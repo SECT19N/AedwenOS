@@ -37,6 +37,8 @@ ntfs-3g
 ## disk health (SMART for SATA/USB-SATA, NVMe log pages)
 smartmontools
 nvme-cli
+# fwupd: firmware updates for the computer and its devices (fwupdmgr update)
+fwupd
 
 ## bootloader
 limine
@@ -155,6 +157,10 @@ noto-fonts
 noto-fonts-emoji
 # Chinese, Japanese and Korean text (typing them: the "cjk-input" Extra)
 noto-fonts-cjk
+
+## spell checking (Sonnet, the browser, LibreOffice); more languages: hunspell-*
+hunspell-en_us
+hunspell-en_gb
 ttf-dejavu
 
 ## AedwenOS UI font and monospace: IBM Plex Sans and IBM Plex Mono, used across
@@ -175,7 +181,12 @@ kdegraphics-thumbnailers
 kate
 ark
 gwenview
+# HEIC photos (iPhones), through kimageformats
+libheif
 okular
+# haruna: video and music player (mpv); the default for both, see
+# etc/xdg/mimeapps.list
+haruna
 spectacle
 kcalc
 kfind

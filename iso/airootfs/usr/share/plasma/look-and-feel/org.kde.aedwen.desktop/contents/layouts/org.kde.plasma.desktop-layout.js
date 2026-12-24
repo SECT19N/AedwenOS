@@ -49,7 +49,8 @@ systray.writeConfig("hiddenItems", [
     "org.kde.plasma.bluetooth",
     "org.kde.plasma.brightness",
     "org.kde.plasma.devicenotifier",
-    "org.kde.plasma.keyboardlayout",
+    // not keyboardlayout: it only shows with two or more layouts, and then it is
+    // the only sign of which one is active
 ]);
 
 topBar.addWidget("org.aedwen.quicksettings");

@@ -29,12 +29,13 @@ install_ids() {
     while IFS='|' read -r id kind pkgs; do
         [[ $want == *",$id,"* ]] || continue
         found+=("$id")
-        [[ $kind == online ]] && pk+=($pkgs)
+        # both kinds: one from the image may have been left off in the installer
+        pk+=($pkgs)
     done < <(groups)
     for id in "$@"; do
         [[ " ${found[*]} " == *" $id "* ]] || echo "unknown group: $id (see: aedwen-extras list)" >&2
     done
-    (( ${#pk[@]} )) || { echo "nothing to download for: $*"; return 0; }
+    (( ${#pk[@]} )) || return 1
     # -Syu: a partial upgrade (-Sy alone) is not supported on Arch
     as_root pacman -Syu --needed --noconfirm "${pk[@]}" || return 1
     as_root /usr/lib/aedwen/extras-setup "$@"

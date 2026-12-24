@@ -73,16 +73,32 @@ the `LIVE ONLY` line of `iso/packages.x86_64` and the live-session files, and
 sets up dracut, Limine, snapshots, the firewall and services. A step that every
 installed system needs belongs there, not in one of the installers.
 
-Calamares also has an **Extras** page: optional software, one switch per item,
-none selected by default. Developer tools come per language (Python,
-JavaScript/TypeScript, build tools), editors per editor (Zed, Neovim, Helix,
+Calamares also has an **Extras** page: optional software, one switch per item.
+Bluetooth, printing, Okular, the calculator and Haruna (video and music) are on
+to begin with, the rest is off. Developer tools come per language (Python,
+JavaScript/TypeScript, command-line tools), editors per editor (Zed, Neovim, Helix,
 Code - OSS), and the KDE apps one by one. Items that are part of the image are
 removed again after the copy if left off; the rest (marked "download" on the
 page) are fetched at the end of the install, which needs a network. If the
 install is offline they are skipped and listed, and `aedwen-extras pending`
 installs them later; `aedwen-extras list` and `aedwen-extras install <id>` do the
 same for anything else. The groups are in `iso/airootfs/usr/share/aedwen/extras`.
+`base-devel` is always installed, because the AUR needs it.
 `aedwen-install` installs the full image set and none of the downloadable items.
+
+## Graphics drivers
+
+AMD and Intel cards work with the drivers on the image. For an Nvidia card, both
+installers download a driver at the end, which needs a network:
+
+| Card | Driver |
+| --- | --- |
+| GTX 16, RTX 20 and newer | `nvidia-open-dkms` |
+| GTX 750 to GTX 10, Titan V | `nvidia-580xx-dkms` (chaotic-aur), the last one for these cards |
+| Most of GTX 700 and older | nouveau, built in: the last Nvidia drivers for them work poorly with Wayland |
+
+Offline, or if the driver doesn't build for the kernel, the system starts on
+nouveau and the installer log says what to run later.
 
 ## Migrating from another distribution
 

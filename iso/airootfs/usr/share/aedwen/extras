@@ -4,7 +4,8 @@
 #   id|kind|packages (space separated)
 #
 # kind `local`:  already part of the ISO image. The installer removes the
-#                group when its id was not ticked.
+#                group when its id was not ticked. What most people expect is
+#                ticked to begin with (`on: true` in notesqml.qml).
 # kind `online`: not on the image. Installed from the repositories when ticked
 #                (during the install if there is a network, or later with
 #                `aedwen-extras install <id>`).
@@ -15,7 +16,8 @@
 # applies the choices.
 
 # --- developer tools
-dev-core|local|base-devel git github-cli gdb strace ripgrep fd tmux
+# base-devel is not part of it: the AUR (paru, Octopi) needs it to build anything
+dev-core|local|git github-cli gdb strace ripgrep fd tmux
 python|local|uv
 python|online|python-pip python-pipx pyright
 javascript|local|nodejs npm
@@ -34,7 +36,7 @@ kinfocenter|local|kinfocenter
 partitionmanager|local|partitionmanager
 kcalc|local|kcalc
 elisa|online|elisa
-haruna|online|haruna
+haruna|local|haruna
 kdenlive|online|kdenlive
 krita|online|krita
 kdeconnect|online|kdeconnect
