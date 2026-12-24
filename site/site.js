@@ -11,6 +11,8 @@ const shots = ({ seed, mode }) => [`shots/desktop-${seed}-${mode}.webp`, `shots/
 function show(look) {
   root.dataset.seed = look.seed;
   root.dataset.mode = look.mode;
+  // phones tint the browser's own bar with it
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--primary").trim();
   const [desktop, menu] = shots(look);
   for (const image of desktops) image.src = desktop;
   boot.src = menu;
